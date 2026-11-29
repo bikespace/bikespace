@@ -70,10 +70,16 @@ class GeoJSONSubmissionsSchema(ma.Schema):
 
 
 SubmissionCSVSchema = ma.Schema.from_dict(
-    SubmissionSchema._declared_fields
+    {k: v for k, v in SubmissionSchema._declared_fields.items() if k != "status"}
     | {
         f"issue_{issue.value}": ma.fields.Boolean()
         for issue in IssueType  # pragma: no cover
+    }
+    | {
+        f"status.{status_field}": BikeParkingStatusDisplaySchema._declared_fields[
+            status_field
+        ]
+        for status_field in BikeParkingStatusDisplaySchema().fields
     },
     name="SubmissionCSVSchema",
 )
