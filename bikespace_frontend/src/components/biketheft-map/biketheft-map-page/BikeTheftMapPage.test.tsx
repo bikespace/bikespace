@@ -7,7 +7,7 @@ const mockExpandCluster = jest.fn().mockResolvedValue(15);
 const mockEaseTo = jest.fn();
 
 // Run the tests in the Toronto timezone
-// : TZ='America/Toronto' npx jest --runInBand --coverage=false src/hooks/use-bike-theft-data-query.test.ts src/components/biketheft-map/biketheft-map-page/BikeTheftMapPage.test.tsx
+// : npx jest --runInBand --coverage=false src/hooks/use-bike-theft-data-query.test.ts src/components/biketheft-map/biketheft-map-page/BikeTheftMapPage.test.tsx
 
 // Test aspect
 // Sidebar: Showing 2 reports
