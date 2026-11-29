@@ -25,7 +25,6 @@ from bikespace_api.submissions.submissions_schemas import (
     SubmissionCSVSchema,
     SubmissionHistorySchema,
     SubmissionSchema,
-    SubmissionSchemaWithVersion,
 )
 
 DEFAULT_OFFSET_LIMIT = 100
@@ -34,6 +33,11 @@ DEFAULT_OFFSET_LIMIT = 100
 # TODO status_updates and comment_updates should only be returned on the single submission endpoint; ideally as a combined "updates" list
 # but the single submission endpoint should be returned here
 # and there probably needs to be a way to show some kind of summary stat for number of updates as well as the current status
+
+# TODO is there a way to show all the updates together in one list?
+# TODO remember that private comments need to be gated by permission level
+# status_updates = ma.fields.Nested(SubmissionStatusUpdateSchema, many=True)
+# comment_updates = ma.fields.Nested(SubmissionCommentSchema, many=True)s
 
 
 class SubmissionQueryArgsSchema(ma.Schema):
@@ -50,7 +54,7 @@ class PaginationSchema(ma.Schema):
 
 
 class PaginatedSubmissionsSchema(ma.Schema):
-    submissions = ma.fields.Nested(SubmissionSchemaWithVersion(many=True))
+    submissions = ma.fields.Nested(SubmissionSchema(many=True))
     pagination = ma.fields.Nested(PaginationSchema)
 
 
@@ -218,7 +222,7 @@ class SingleSubmission(MethodView):
     """Functions for reading, updating, and deleting a single user report of bicycle parking problems"""
 
     # GET /submissions/<submission_id>
-    @submissions_blueprint.response(HTTPStatus.OK, SubmissionSchemaWithVersion)
+    @submissions_blueprint.response(HTTPStatus.OK, SubmissionSchema)
     def get(self, submission_id):
         """Return a single submission using its id"""
         query_result = Submission.query.filter_by(id=submission_id).first()

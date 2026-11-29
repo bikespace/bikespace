@@ -39,22 +39,15 @@ class SubmissionSchema(ma.Schema):
     submitted_datetime = ma.fields.AwareDateTime(
         format="iso", dump_only=True, allow_none=True
     )
-
-
-class SubmissionSchemaWithVersion(SubmissionSchema):
     version = ma.fields.Integer(dump_only=True, validate=ma.validate.Range(min=1))
     version_history_url = ma.fields.Url(dump_only=True)
     user = ma.fields.Pluck(UserSchema, "username")
     status = ma.fields.Nested(
         BikeParkingStatusDisplaySchema, allow_none=True, dump_default=None
     )
-    # TODO is there a way to show all the updates together in one list?
-    # TODO remember that private comments need to be gated by permission level
-    # status_updates = ma.fields.Nested(SubmissionStatusUpdateSchema, many=True)
-    # comment_updates = ma.fields.Nested(SubmissionCommentSchema, many=True)
 
 
-class SubmissionSchemaWithVersionNoGeometry(SubmissionSchemaWithVersion):
+class SubmissionSchemaNoGeometry(SubmissionSchema):
     class Meta:
         exclude = ("latitude", "longitude")
 
@@ -69,7 +62,7 @@ class GeometryPointSchema(ma.Schema):
 class SubmissionGeoJSONFeatureSchema(ma.Schema):
     type = ma.fields.Constant("Feature")
     geometry = ma.fields.Nested(GeometryPointSchema)
-    properties = ma.fields.Nested(SubmissionSchemaWithVersionNoGeometry)
+    properties = ma.fields.Nested(SubmissionSchemaNoGeometry)
 
 
 class GeoJSONSubmissionsSchema(ma.Schema):
@@ -78,7 +71,7 @@ class GeoJSONSubmissionsSchema(ma.Schema):
 
 
 SubmissionCSVSchema = ma.Schema.from_dict(
-    SubmissionSchemaWithVersion._declared_fields
+    SubmissionSchema._declared_fields
     | {
         f"issue_{issue.value}": ma.fields.Boolean()
         for issue in IssueType  # pragma: no cover
