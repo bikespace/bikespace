@@ -7,14 +7,14 @@ from io import StringIO
 
 import marshmallow as ma
 from better_profanity import profanity
-from flask import Response, make_response, request, url_for
+from flask import Response, make_response, request
 from flask.views import MethodView
 from flask_security import auth_required, current_user, roles_accepted  # type: ignore
 from flask_smorest import abort
 from geojson import Feature, FeatureCollection, Point
 from sqlalchemy import desc
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy_continuum import count_versions, version_class
+from sqlalchemy_continuum import version_class
 
 from bikespace_api import db  # type: ignore
 from bikespace_api.admin.roles import ApplicationRoles
@@ -172,17 +172,8 @@ class Submissions(MethodView):
                 desc(Submission.parking_time)  # type: ignore
             ).paginate(page=offset, per_page=limit, count=True)
 
-            submissions = pagination.items
-            for submission in submissions:
-                submission.version = count_versions(submission)
-                submission.version_history_url = url_for(
-                    "submissions.get_submission_history_with_id",
-                    submission_id=submission.id,
-                    _external=True,
-                )
-
             return {
-                "submissions": submissions,
+                "submissions": pagination.items,
                 "pagination": pagination,
             }
 
@@ -235,14 +226,6 @@ def get_submissions_geo_json() -> Response:
     """Optional response for GET /submissions. Returns user reports from the bikeparking_submissions table in GeoJSON format without pagination."""
     submissions = Submission.query.all()
 
-    for submission in submissions:
-        submission.version = count_versions(submission)
-        submission.version_history_url = url_for(
-            "submissions.get_submission_history_with_id",
-            submission_id=submission.id,
-            _external=True,
-        )
-
     submission_features = [
         Feature(
             geometry=Point((submission.longitude, submission.latitude)),
@@ -267,12 +250,6 @@ def get_submissions_csv() -> Response:
     """Optional response for GET /submissions. Returns user reports from the bikeparking_submissions table in CSV format. Also breaks out issue types into separate columns for easier analysis."""
     submissions = Submission.query.order_by(desc(Submission.parking_time)).all()  # type: ignore
     for submission in submissions:
-        submission.version = count_versions(submission)
-        submission.version_history_url = url_for(
-            "submissions.get_submission_history_with_id",
-            submission_id=submission.id,
-            _external=True,
-        )
         for issue in IssueType:
             setattr(submission, f"issue_{issue.value}", issue in submission.issues)
 
@@ -318,12 +295,6 @@ class SingleSubmission(MethodView):
         if query_result is None:
             abort(HTTPStatus.NOT_FOUND, message="Item not found")
 
-        query_result.version = count_versions(query_result)
-        query_result.version_history_url = url_for(
-            "submissions.get_submission_history_with_id",
-            submission_id=submission_id,
-            _external=True,
-        )
         return query_result
 
     # PATCH /submissions/<submission_id>
