@@ -70,7 +70,7 @@ class BikeParkingStatuses(MethodView):
 class SubmissionStatusUpdateCreateConfirmationSchema(ma.Schema):
     status = ma.fields.Constant("created")
     submission_status_update_id = ma.fields.Integer()
-    # TODO should this confirmation also return the list of submission ids?
+    submission_ids = ma.fields.List(ma.fields.Integer)
 
 
 # TODO implement GET and PATCH routes
@@ -127,6 +127,7 @@ def post_submission_status_update(new_data):
             {
                 "status": "created",
                 "submission_status_update_id": new_submission_status_update.id,
+                "submission_ids": new_data["submission_ids"],
             },
             HTTPStatus.CREATED,
         )
@@ -142,7 +143,7 @@ def post_submission_status_update(new_data):
 class SubmissionCommentCreateConfirmationSchema(ma.Schema):
     status = ma.fields.Constant("created")
     submission_comment_id = ma.fields.Integer()
-    # TODO should this confirmation also return the list of submission ids?
+    submission_ids = ma.fields.List(ma.fields.Integer)
 
 
 # TODO implement GET and PATCH routes
@@ -190,6 +191,7 @@ def post_submission_comment(new_data):
             {
                 "status": "created",
                 "submission_comment_id": new_submission_comment.id,
+                "submission_ids": new_data["submission_ids"],
             },
             HTTPStatus.CREATED,
         )

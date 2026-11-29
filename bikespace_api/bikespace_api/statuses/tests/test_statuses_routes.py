@@ -244,6 +244,9 @@ class TestPostSubmissionStatusUpdate:
         )
         assert response.status_code == HTTPStatus.CREATED
         assert response.json["status"] == "created"
+        assert (
+            response.json["submission_ids"] == status_update_payload["submission_ids"]
+        )
         update_id = response.json["submission_status_update_id"]
 
         with flask_app.app_context():
@@ -275,6 +278,9 @@ class TestPostSubmissionStatusUpdate:
             headers=token_auth_headers_admin,
         )
         assert response.status_code == HTTPStatus.CREATED
+        assert (
+            response.json["submission_ids"] == status_update_payload["submission_ids"]
+        )
         update_id = response.json["submission_status_update_id"]
 
         with flask_app.app_context():
@@ -515,6 +521,7 @@ class TestPostSubmissionComment:
         response = test_client.post(COMMENTS_URL, json=comment_payload)
         assert response.status_code == HTTPStatus.CREATED
         assert response.json["status"] == "created"
+        assert response.json["submission_ids"] == comment_payload["submission_ids"]
 
         with flask_app.app_context():
             comment = db.session.get(
