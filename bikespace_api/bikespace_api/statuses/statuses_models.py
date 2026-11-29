@@ -149,7 +149,7 @@ class SubmissionStatusUpdate(SubmissionUpdate, db.Model):
         sa.ForeignKey("bikeparking_statuses.id"), index=True
     )
     status: so.Mapped[BikeParkingStatus] = so.relationship(
-        back_populates="status_updates"
+        back_populates="status_updates", lazy="joined"
     )
 
     @property

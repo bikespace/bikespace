@@ -11,9 +11,8 @@ from bikespace_api import db  # type: ignore
 from bikespace_api.statuses.statuses_models import (
     CommentUpdateToSubmission,
     StatusUpdateToSubmission,
+    SubmissionStatusUpdate,
 )
-
-# TODO add a method to determine the current status of a submission
 
 
 class IssueType(Enum):
@@ -106,9 +105,54 @@ class Submission(db.Model):
         self.user_id = user_id
 
     @property
+    def status(self):
+        """
+        The current status of the Submission, i.e. the BikeParkingStatus from the most recent SubmissionStatusUpdate, excluding any status updates in the future or that have been flagged for moderation.
+        """
+        return self.current_status_update.status if self.current_status_update else None
+
+    @property
     def version_history_url(self):
         return url_for(
             "submissions.get_submission_history_with_id",
             submission_id=self.id,
             _external=True,
         )
+
+
+# Use the SQLAlchemy "row-limited relationships with window functions" pattern
+# to look up the current status of a submission, i.e. the most recent status update
+# excluding those with effective_datetime in the future or flagged for moderation
+_ranked = (
+    sa.select(
+        SubmissionStatusUpdate,
+        StatusUpdateToSubmission.c.submission_id,
+        sa.func.row_number()
+        .over(
+            partition_by=StatusUpdateToSubmission.c.submission_id,
+            order_by=(
+                SubmissionStatusUpdate.effective_datetime.desc(),
+                SubmissionStatusUpdate.id.desc(),
+            ),
+        )
+        .label("rn"),
+    )
+    .join(
+        StatusUpdateToSubmission,
+        StatusUpdateToSubmission.c.status_update_id == SubmissionStatusUpdate.id,
+    )
+    .where(
+        SubmissionStatusUpdate.effective_datetime <= sa.func.now(),
+        SubmissionStatusUpdate.moderation_status.is_(None),
+    )
+    .subquery()
+)
+_CurrentStatusUpdate = so.aliased(SubmissionStatusUpdate, _ranked)
+
+Submission.current_status_update = so.relationship(
+    _CurrentStatusUpdate,
+    primaryjoin=sa.and_(_ranked.c.submission_id == Submission.id, _ranked.c.rn == 1),
+    viewonly=True,
+    uselist=False,
+    lazy="selectin",
+)

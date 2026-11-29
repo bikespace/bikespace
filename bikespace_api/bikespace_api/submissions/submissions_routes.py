@@ -19,6 +19,7 @@ from sqlalchemy_continuum import version_class
 from bikespace_api import db  # type: ignore
 from bikespace_api.admin.roles import ApplicationRoles
 from bikespace_api.statuses.statuses_schemas import (
+    BikeParkingStatusSchema,
     SubmissionCommentSchema,
     SubmissionStatusUpdateSchema,
 )
@@ -63,14 +64,22 @@ class UserSchema(ma.Schema):
 # and there probably needs to be a way to show some kind of summary stat for number of updates as well as the current status
 
 
+class BikeParkingStatusDisplaySchema(BikeParkingStatusSchema):
+    class Meta:
+        exclude = ("id", "created_at", "updated_at")
+
+
 class SubmissionSchemaWithVersion(SubmissionSchema):
     version = ma.fields.Integer(dump_only=True, validate=ma.validate.Range(min=1))
     version_history_url = ma.fields.Url(dump_only=True)
     user = ma.fields.Pluck(UserSchema, "username")
+    status = ma.fields.Nested(
+        BikeParkingStatusDisplaySchema, allow_none=True, dump_default=None
+    )
     # TODO is there a way to show all the updates together in one list?
     # TODO remember that private comments need to be gated by permission level
-    status_updates = ma.fields.Nested(SubmissionStatusUpdateSchema, many=True)
-    comment_updates = ma.fields.Nested(SubmissionCommentSchema, many=True)
+    # status_updates = ma.fields.Nested(SubmissionStatusUpdateSchema, many=True)
+    # comment_updates = ma.fields.Nested(SubmissionCommentSchema, many=True)
 
 
 class SubmissionQueryArgsSchema(ma.Schema):
