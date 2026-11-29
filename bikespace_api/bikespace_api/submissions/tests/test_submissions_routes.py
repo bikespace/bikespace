@@ -10,6 +10,7 @@ from bikespace_api.admin.admin_models import User
 from bikespace_api.seed import admin_user, non_admin_user
 from bikespace_api.statuses.statuses_models import (
     BikeParkingStatus,
+    ModerationStatus,
     SubmissionComment,
     SubmissionStatusUpdate,
     VisibilityStatus,
@@ -276,7 +277,56 @@ class TestGetSubmissionWithID:
         response = test_client.get(f"/api/v2/submissions/{nonexistent_submission_id}")
         assert response.status_code == HTTPStatus.NOT_FOUND
 
-    # TODO check that moderated comments and statuses are not shown
+    @pytest.mark.uses_db
+    @pytest.mark.parametrize("authenticated", [False, True], ids=["anonymous", "user"])
+    def test_moderated_updates_hidden_for_non_moderators(
+        self,
+        test_client,
+        token_auth_headers_regular_user,
+        authenticated,
+    ):
+        """
+        GIVEN a Flask application configured for testing
+        GIVEN a Submission that exists with flagged and blocked SubmissionComments and SubmissionStatusUpdates
+        GIVEN an anonymous user or an authenticated user without the SUPERUSER or EDITOR role
+        WHEN GET '/api/v2/submissions/{submission_id}' endpoint is requested
+        THEN no updates with a moderation status are shown, but unmoderated updates of both types are
+        """
+        target_id = 1  # moderated comments and status updates added in seed.py
+        headers = (
+            token_auth_headers_regular_user
+            if authenticated
+            else {"Accept": "application/json"}
+        )
+        response = test_client.get(f"/api/v2/submissions/{target_id}", headers=headers)
+        assert response.status_code == HTTPStatus.OK
+        updates = response.json["updates"]
+        assert all(u["moderation_status"] is None for u in updates)
+        assert {u["type"] for u in updates} == {"status_update", "comment"}
+
+    @pytest.mark.uses_db
+    def test_moderated_updates_shown_for_moderators(
+        self, test_client, token_auth_headers_admin
+    ):
+        """
+        GIVEN a Flask application configured for testing
+        GIVEN a Submission that exists with flagged and blocked SubmissionComments and SubmissionStatusUpdates
+        GIVEN a moderator user, i.e. with the SUPERUSER or EDITOR role
+        WHEN GET '/api/v2/submissions/{submission_id}' endpoint is requested
+        THEN flagged, blocked, and unmoderated updates of both types are shown
+        """
+        target_id = 1  # moderated comments and status updates added in seed.py
+        response = test_client.get(
+            f"/api/v2/submissions/{target_id}",
+            headers=token_auth_headers_admin,
+        )
+        assert response.status_code == HTTPStatus.OK
+        updates = response.json["updates"]
+        expected_moderation_statuses = {None} | {s.value for s in ModerationStatus}
+        for update_type in ("status_update", "comment"):
+            assert {
+                u["moderation_status"] for u in updates if u["type"] == update_type
+            } == expected_moderation_statuses
 
     @pytest.mark.uses_db
     @pytest.mark.parametrize("authenticated", [False, True], ids=["anonymous", "user"])
