@@ -8,12 +8,13 @@ from flask_smorest import abort
 from sqlalchemy.exc import IntegrityError
 
 from bikespace_api import db  # type: ignore
-from bikespace_api.admin.roles import ApplicationRoles
+from bikespace_api.admin.roles import USER_CAN_MODERATE
 from bikespace_api.statuses import statuses_blueprint
 from bikespace_api.statuses.statuses_models import (
     BikeParkingStatus,
     SubmissionComment,
     SubmissionStatusUpdate,
+    VisibilityStatus,
 )
 from bikespace_api.statuses.statuses_schemas import (
     BikeParkingStatusSchema,
@@ -87,7 +88,7 @@ class SubmissionStatusUpdateCreateConfirmationSchema(ma.Schema):
     ]
 )
 @auth_required()
-@roles_accepted(ApplicationRoles.SUPERUSER, ApplicationRoles.EDITOR)
+@roles_accepted(*USER_CAN_MODERATE)
 def post_submission_status_update(new_data):
     """
     Create a new status update for one or more submissions.
@@ -166,14 +167,28 @@ def post_submission_comment(new_data):
 
     Authentication is optional and allows the user to associate their account with the submission. Only authenticated users with sufficient privileges are able to set the `visibility` parameter of the update.
     """
+
+    # if needed, check if user is allowed to post private comments
+    if (
+        new_data["visibility"]
+        and new_data["visibility"] == VisibilityStatus.PRIVATE
+        and not (
+            current_user
+            and current_user.is_authenticated
+            and any(
+                role in USER_CAN_MODERATE for role in getattr(current_user, "roles", [])
+            )
+        )
+    ):
+        abort(
+            HTTPStatus.UNAUTHORIZED,
+            message='Insufficient role authorization to post a private comment. Please try again with "visibility"="public" or log in as a user with a sufficient role.',
+        )
+
     profanity.load_censor_words()
     censored_comments = profanity.censor(new_data["comments"])
 
     submissions = get_submissions_or_404(new_data["submission_ids"])
-
-    # TODO make visibility privilege gated
-    # should warn and reject if the user tries to set it to private and they don't have the right privileges
-    # see: https://flask-security-too.readthedocs.io/en/stable/patterns.html#authentication-and-authorization
 
     try:
         new_submission_comment = SubmissionComment(

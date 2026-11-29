@@ -17,6 +17,7 @@ from bikespace_api.statuses.statuses_models import (
     StatusName,
     SubmissionComment,
     SubmissionStatusUpdate,
+    VisibilityStatus,
 )
 from bikespace_api.submissions.submissions_models import (
     IssueType,
@@ -304,11 +305,19 @@ def seed_comment_updates(users, submissions) -> dict[str, SubmissionComment]:
         comments="comment update 1",
         effective_datetime=datetime.now(UTC),
     )
-    db.session.add_all([comment_update_1])
+    comment_update_2 = SubmissionComment(
+        submissions=[submissions["submission_1"]],
+        user_id=users["admin_user"].id,
+        comments="comment update 2 (private)",
+        effective_datetime=datetime.now(UTC),
+        visibility=VisibilityStatus.PRIVATE,
+    )
+    db.session.add_all([comment_update_1, comment_update_2])
     db.session.commit()
 
     return {
         "comment_update_1": comment_update_1,
+        "comment_update_2": comment_update_2,
     }
 
 

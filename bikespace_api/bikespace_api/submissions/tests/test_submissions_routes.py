@@ -12,6 +12,7 @@ from bikespace_api.statuses.statuses_models import (
     BikeParkingStatus,
     SubmissionComment,
     SubmissionStatusUpdate,
+    VisibilityStatus,
 )
 from bikespace_api.submissions.submissions_models import (
     IssueType,
@@ -229,7 +230,7 @@ class TestPostSubmission:
         assert json.loads(response.get_data())["status"] == "Internal Server Error"
 
 
-class TestGetSubmissionsWithID:
+class TestGetSubmissionWithID:
     """Tests for GET /api/v2/submissions/{submission_id}"""
 
     @pytest.mark.parametrize("target_id", [1, 4])
@@ -274,6 +275,62 @@ class TestGetSubmissionsWithID:
 
         response = test_client.get(f"/api/v2/submissions/{nonexistent_submission_id}")
         assert response.status_code == HTTPStatus.NOT_FOUND
+
+    @pytest.mark.uses_db
+    @pytest.mark.parametrize("authenticated", [False, True], ids=["anonymous", "user"])
+    def test_private_comments_hidden_for_non_moderators(
+        self,
+        test_client,
+        token_auth_headers_regular_user,
+        authenticated,
+    ):
+        """
+        GIVEN a Flask application configured for testing
+        GIVEN a Submission that exists with both public and private SubmissionComments
+        GIVEN an anonymous user or an authenticated user without the SUPERUSER or EDITOR role
+        WHEN GET '/api/v2/submissions/{submission_id}' endpoint is requested
+        THEN only public SubmissionComments are shown
+        """
+        target_id = 1  # public and private comments added in seed.py
+        headers = (
+            token_auth_headers_regular_user
+            if authenticated
+            else {"Accept": "application/json"}
+        )
+        response = test_client.get(f"/api/v2/submissions/{target_id}", headers=headers)
+        assert response.status_code == HTTPStatus.OK
+        assert response.headers["Content-Type"] == "application/json"
+        assert all(
+            comment["visibility"] == VisibilityStatus.PUBLIC.value
+            for comment in response.json["comment_updates"]
+        )
+
+    @pytest.mark.uses_db
+    def test_private_comments_shown_for_moderators(
+        self, test_client, token_auth_headers_admin
+    ):
+        """
+        GIVEN a Flask application configured for testing
+        GIVEN a Submission that exists with both public and private SubmissionComments
+        GIVEN a moderator user, i.e. with the SUPERUSER or EDITOR role
+        WHEN GET '/api/v2/submissions/{submission_id}' endpoint is requested
+        THEN both public and private SubmissionComments are shown
+        """
+        target_id = 1  # public and private comments added in seed.py
+        response = test_client.get(
+            f"/api/v2/submissions/{target_id}",
+            headers=token_auth_headers_admin,
+        )
+        assert response.status_code == HTTPStatus.OK
+        assert response.headers["Content-Type"] == "application/json"
+        assert any(
+            comment["visibility"] == VisibilityStatus.PUBLIC.value
+            for comment in response.json["comment_updates"]
+        )
+        assert any(
+            comment["visibility"] == VisibilityStatus.PRIVATE.value
+            for comment in response.json["comment_updates"]
+        )
 
 
 class TestPatchOrDeleteSubmission:

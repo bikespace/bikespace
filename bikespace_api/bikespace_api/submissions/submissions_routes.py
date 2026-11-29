@@ -16,7 +16,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy_continuum import version_class
 
 from bikespace_api import db  # type: ignore
-from bikespace_api.admin.roles import ApplicationRoles
+from bikespace_api.admin.roles import USER_CAN_MODERATE
+from bikespace_api.statuses.statuses_models import SubmissionComment, VisibilityStatus
 from bikespace_api.submissions import submissions_blueprint
 from bikespace_api.submissions.submissions_models import IssueType, Submission
 from bikespace_api.submissions.submissions_schemas import (
@@ -34,9 +35,7 @@ DEFAULT_OFFSET_LIMIT = 100
 # TODO status_updates and comment_updates should only be returned on the single submission endpoint; ideally as a combined "updates" list
 # there probably needs to be a way to show some kind of summary stat for number of updates as well as the current status
 
-# TODO remember that private comments need to be gated by permission level
-# status_updates = ma.fields.Nested(SubmissionStatusUpdateSchema, many=True)
-# comment_updates = ma.fields.Nested(SubmissionCommentSchema, many=True)s
+# TODO implement filtering out for moderated updates
 
 
 class SubmissionQueryArgsSchema(ma.Schema):
@@ -224,9 +223,37 @@ class SingleSubmission(MethodView):
     # GET /submissions/<submission_id>
     # TODO fix N+1 queries: serializing `submission_ids` on each status update and comment lazy-loads that update's `submissions` with a separate query (e.g. load `submissions` with selectin, or read the ids from the join tables); remove the xfail on test_single_query_count_is_constant once fixed
     @submissions_blueprint.response(HTTPStatus.OK, SubmissionDetailSchema)
+    @submissions_blueprint.doc(
+        security=[
+            {},  # authentication optional
+            {"apiKeyAuth": []},
+        ]
+    )
     def get(self, submission_id):
         """Return a single submission using its id"""
-        query_result = Submission.query.filter_by(id=submission_id).first()
+
+        user_is_moderator = (
+            current_user
+            and current_user.is_authenticated
+            and any(
+                role in USER_CAN_MODERATE for role in getattr(current_user, "roles", [])
+            )
+        )
+        query = (
+            db.select(Submission).where(Submission.id == submission_id)
+            if user_is_moderator
+            else db.select(Submission)
+            .where(Submission.id == submission_id)
+            .options(
+                db.selectinload(
+                    Submission.comment_updates.and_(
+                        SubmissionComment.visibility == VisibilityStatus.PUBLIC
+                    )
+                )
+            )
+        )
+
+        query_result = db.session.scalar(query)
         if query_result is None:
             abort(HTTPStatus.NOT_FOUND, message="Item not found")
 
@@ -236,7 +263,7 @@ class SingleSubmission(MethodView):
     @submissions_blueprint.arguments(SubmissionUpdateSchema(partial=True))
     @submissions_blueprint.response(HTTPStatus.OK, SubmissionUpdateConfirmationSchema)
     @auth_required()
-    @roles_accepted(ApplicationRoles.SUPERUSER, ApplicationRoles.EDITOR)
+    @roles_accepted(*USER_CAN_MODERATE)
     @submissions_blueprint.doc(security=[{"apiKeyAuth": []}])
     def patch(self, new_data, submission_id):
         """
@@ -268,7 +295,7 @@ class SingleSubmission(MethodView):
     # DELETE /submissions/<submission_id>
     @submissions_blueprint.response(HTTPStatus.OK, SubmissionDeleteConfirmationSchema)
     @auth_required()
-    @roles_accepted(ApplicationRoles.SUPERUSER, ApplicationRoles.EDITOR)
+    @roles_accepted(*USER_CAN_MODERATE)
     @submissions_blueprint.doc(security=[{"apiKeyAuth": []}])
     def delete(self, submission_id):
         """

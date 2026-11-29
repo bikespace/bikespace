@@ -576,10 +576,6 @@ class TestPostSubmissionComment:
             assert comment.visibility == VisibilityStatus.PRIVATE
 
     @pytest.mark.uses_db
-    @pytest.mark.xfail(
-        strict=True,
-        reason="Private visibility is not yet privilege gated; see TODO in post_submission_comment",
-    )
     @pytest.mark.parametrize("authenticated", [False, True], ids=["anonymous", "user"])
     def test_post_private_comment_requires_privileges(
         self,
