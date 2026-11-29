@@ -56,7 +56,7 @@ class Submission(db.Model):
         nullable=True,
     )
     parking_time: so.Mapped[datetime] = so.mapped_column(
-        sa.DateTime(timezone=True), nullable=False, default=datetime.now(UTC)
+        sa.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
     )
     comments: so.Mapped[str | None] = so.mapped_column(
         sa.Text,

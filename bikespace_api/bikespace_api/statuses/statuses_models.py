@@ -97,7 +97,7 @@ class SubmissionUpdate:
         nullable=True,
     )
     effective_datetime: so.Mapped[datetime] = so.mapped_column(
-        sa.DateTime(timezone=True), nullable=False, default=datetime.now(UTC)
+        sa.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
     )
     submitted_datetime: so.Mapped[datetime] = so.mapped_column(
         sa.DateTime(timezone=True), nullable=True
