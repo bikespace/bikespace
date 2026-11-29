@@ -222,6 +222,7 @@ class SingleSubmission(MethodView):
     """Functions for reading, updating, and deleting a single user report of bicycle parking problems"""
 
     # GET /submissions/<submission_id>
+    # TODO fix N+1 queries: serializing `submission_ids` on each status update and comment lazy-loads that update's `submissions` with a separate query (e.g. load `submissions` with selectin, or read the ids from the join tables); remove the xfail on test_single_query_count_is_constant once fixed
     @submissions_blueprint.response(HTTPStatus.OK, SubmissionDetailSchema)
     def get(self, submission_id):
         """Return a single submission using its id"""
