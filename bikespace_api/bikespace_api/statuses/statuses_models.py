@@ -100,7 +100,7 @@ class SubmissionUpdate:
         sa.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
     )
     submitted_datetime: so.Mapped[datetime] = so.mapped_column(
-        sa.DateTime(timezone=True), nullable=True
+        sa.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
     )
     moderation_status: so.Mapped[ModerationStatus | None] = so.mapped_column(
         sa.Enum(ModerationStatus, create_constraint=False, native_enum=False),
