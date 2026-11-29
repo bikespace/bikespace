@@ -127,7 +127,15 @@ StatusUpdateToSubmission = sa.Table(
 
 
 class SubmissionStatusUpdate(SubmissionUpdate, db.Model):
-    """Docstring TODO"""
+    """
+    Represents a status update about one or more Submissions.
+
+    Inherits from SubmissionUpdate with the following changes:
+
+    - Add specific relationship to submissions via join table
+    - User is required
+    - Linked to a BikeParkingStatus
+    """
 
     __tablename__ = "bikeparking_submission_status_updates"
     __versioned__ = {}
@@ -168,7 +176,15 @@ CommentUpdateToSubmission = sa.Table(
 
 
 class SubmissionComment(SubmissionUpdate, db.Model):
-    """Docstring TODO"""
+    """
+    Represents a comment-only update about one or more Submissions.
+
+    Inherits from SubmissionUpdate with the following changes:
+
+    - Add specific relationship to submissions via join table
+    - `comments` are required
+    - Add `visibility` flag to allow for private comments for internal admin use
+    """
 
     __tablename__ = "bikeparking_submission_comments"
     __versioned__ = {}

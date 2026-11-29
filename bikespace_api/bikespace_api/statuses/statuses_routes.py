@@ -27,7 +27,11 @@ from bikespace_api.submissions.submissions_models import Submission
 
 
 def get_submissions_or_404(submission_ids: list[int]) -> list[Submission]:
-    """Docstring TODO"""
+    """
+    Helper function for routes that require a list of valid submissions.
+
+    Returns a list of Submissions based on the provided list of submission ids. If any of the provided submission ids are not found in the database, the function calls `abort` with status 404 Not Found.
+    """
 
     ids = set(submission_ids)
     submissions = db.session.scalars(
@@ -82,7 +86,11 @@ class SubmissionStatusUpdateCreateConfirmationSchema(ma.Schema):
 @auth_required()
 @roles_accepted(ApplicationRoles.SUPERUSER, ApplicationRoles.EDITOR)
 def post_submission_status_update(new_data):
-    """Docstring TODO"""
+    """
+    Create a new status update for one or more submissions.
+
+    Authentication is required. The current list of status options as specified by `status_internal_code` can be found by querying `/api/v2/submissions/bikeparking-statuses`.
+    """
     profanity.load_censor_words()
     censored_comments = (
         profanity.censor(new_data["comments"]) if new_data.get("comments") else None
@@ -149,7 +157,11 @@ class SubmissionCommentCreateConfirmationSchema(ma.Schema):
     ]
 )
 def post_submission_comment(new_data):
-    """Docstring TODO"""
+    """
+    Create a new comment-only update for one or more submissions.
+
+    Authentication is optional and allows the user to associate their account with the submission. Only authenticated users with sufficient privileges are able to set the `visibility` parameter of the update.
+    """
     profanity.load_censor_words()
     censored_comments = profanity.censor(new_data["comments"])
 
