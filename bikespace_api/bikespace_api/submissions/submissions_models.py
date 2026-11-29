@@ -69,7 +69,9 @@ class Submission(db.Model):
     user_id: so.Mapped[int | None] = so.mapped_column(
         sa.ForeignKey("user.id"), index=True
     )
-    user: so.Mapped[Optional["User"]] = so.relationship(back_populates="submissions")
+    user: so.Mapped[Optional["User"]] = so.relationship(
+        back_populates="submissions", lazy="joined"
+    )
     status_updates: so.Mapped[list["SubmissionStatusUpdate"]] = so.relationship(
         secondary=StatusUpdateToSubmission, back_populates="submissions"
     )
