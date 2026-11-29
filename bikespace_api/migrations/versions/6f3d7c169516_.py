@@ -1,8 +1,8 @@
 """Add tables for submission_status_updates and submission_comments
 
-Revision ID: 47f229ecbaee
+Revision ID: 6f3d7c169516
 Revises: 7d61cec05082
-Create Date: 2026-11-28 21:07:18.942783
+Create Date: 2026-11-29 11:28:33.411536
 
 """
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = "47f229ecbaee"
+revision = "6f3d7c169516"
 down_revision = "7d61cec05082"
 branch_labels = None
 depends_on = None
@@ -220,7 +220,7 @@ def upgrade():
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("user_id", sa.Integer(), nullable=True),
         sa.Column("effective_datetime", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("submitted_datetime", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("submitted_datetime", sa.DateTime(timezone=True), nullable=False),
         sa.Column(
             "moderation_status",
             sa.Enum("FLAGGED", "BLOCKED", name="moderationstatus", native_enum=False),
@@ -248,7 +248,7 @@ def upgrade():
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("comments", sa.Text(), nullable=True),
         sa.Column("effective_datetime", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("submitted_datetime", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("submitted_datetime", sa.DateTime(timezone=True), nullable=False),
         sa.Column(
             "moderation_status",
             sa.Enum("FLAGGED", "BLOCKED", name="moderationstatus", native_enum=False),
