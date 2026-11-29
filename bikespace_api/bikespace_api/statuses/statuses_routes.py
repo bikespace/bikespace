@@ -90,26 +90,25 @@ def post_submission_status_update(new_data):
 
     submissions = get_submissions_or_404(new_data["submission_ids"])
 
-    print(new_data["status_id"])
-    # TODO fix the schema - Pluck or Nested is not as flat as you think
-
     status = (
         db.session.query(BikeParkingStatus)
-        .filter_by(internal_code=new_data["status_id"])
+        .filter_by(internal_code=new_data["status_internal_code"])
         .first()
     )
     if not status:
         abort(
             HTTPStatus.NOT_FOUND,
-            message=f"Unable to find a status matching id {new_data['status_id']}.",
+            message=f"Unable to find a status matching internal code {new_data['status_internal_code']}.",
         )
 
     try:
         new_submission_status_update = SubmissionStatusUpdate(
             submissions=submissions,
             user_id=current_user.id,
-            status_id=status.internal_code,
+            status_id=status.id,
+            status=status,
             comments=censored_comments,
+            effective_datetime=new_data["effective_datetime"],
         )
         db.session.add(new_submission_status_update)
         db.session.commit()
@@ -167,6 +166,7 @@ def post_submission_comment(new_data):
             if (current_user and current_user.is_authenticated)
             else None,
             comments=censored_comments,
+            effective_datetime=new_data["effective_datetime"],
             visibility=new_data["visibility"],
         )
         db.session.add(new_submission_comment)

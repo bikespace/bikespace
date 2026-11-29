@@ -68,6 +68,7 @@ class SubmissionSchemaWithVersion(SubmissionSchema):
     version_history_url = ma.fields.Url(dump_only=True)
     user = ma.fields.Pluck(UserSchema, "username")
     # TODO is there a way to show all the updates together in one list?
+    # TODO remember that private comments need to be gated by permission level
     status_updates = ma.fields.Nested(SubmissionStatusUpdateSchema, many=True)
     comment_updates = ma.fields.Nested(SubmissionCommentSchema, many=True)
 

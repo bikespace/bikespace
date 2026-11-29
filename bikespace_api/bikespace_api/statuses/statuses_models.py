@@ -63,6 +63,9 @@ class BikeParkingStatus(db.Model):
         default=lambda: datetime.now(UTC),  # pragma: no cover
         onupdate=lambda: datetime.now(UTC),  # pragma: no cover
     )
+    status_updates: so.Mapped[list["SubmissionStatusUpdate"]] = so.relationship(
+        back_populates="status"
+    )
 
     def __init__(
         self,
@@ -134,8 +137,11 @@ class SubmissionStatusUpdate(SubmissionUpdate, db.Model):
         back_populates="status_updates",
     )
     user_id: so.Mapped[int] = so.mapped_column(sa.ForeignKey("user.id"), index=True)
-    status_type: so.Mapped[int] = so.mapped_column(
+    status_id: so.Mapped[int] = so.mapped_column(
         sa.ForeignKey("bikeparking_statuses.id"), index=True
+    )
+    status: so.Mapped[BikeParkingStatus] = so.relationship(
+        back_populates="status_updates"
     )
 
     @property

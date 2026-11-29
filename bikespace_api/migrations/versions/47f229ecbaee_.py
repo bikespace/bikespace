@@ -1,8 +1,8 @@
 """Add tables for submission_status_updates and submission_comments
 
-Revision ID: 0c952608fbff
+Revision ID: 47f229ecbaee
 Revises: 7d61cec05082
-Create Date: 2026-11-27 07:43:25.278830
+Create Date: 2026-11-28 21:07:18.942783
 
 """
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = "0c952608fbff"
+revision = "47f229ecbaee"
 down_revision = "7d61cec05082"
 branch_labels = None
 depends_on = None
@@ -82,7 +82,7 @@ def upgrade():
     op.create_table(
         "bikeparking_submission_status_updates_version",
         sa.Column("user_id", sa.Integer(), autoincrement=False, nullable=True),
-        sa.Column("status_type", sa.Integer(), autoincrement=False, nullable=True),
+        sa.Column("status_id", sa.Integer(), autoincrement=False, nullable=True),
         sa.Column("id", sa.Integer(), autoincrement=False, nullable=False),
         sa.Column("comments", sa.Text(), autoincrement=False, nullable=True),
         sa.Column(
@@ -128,8 +128,8 @@ def upgrade():
             unique=False,
         )
         batch_op.create_index(
-            batch_op.f("ix_bikeparking_submission_status_updates_version_status_type"),
-            ["status_type"],
+            batch_op.f("ix_bikeparking_submission_status_updates_version_status_id"),
+            ["status_id"],
             unique=False,
         )
         batch_op.create_index(
@@ -244,7 +244,7 @@ def upgrade():
     op.create_table(
         "bikeparking_submission_status_updates",
         sa.Column("user_id", sa.Integer(), nullable=False),
-        sa.Column("status_type", sa.Integer(), nullable=False),
+        sa.Column("status_id", sa.Integer(), nullable=False),
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("comments", sa.Text(), nullable=True),
         sa.Column("effective_datetime", sa.DateTime(timezone=True), nullable=False),
@@ -255,7 +255,7 @@ def upgrade():
             nullable=True,
         ),
         sa.ForeignKeyConstraint(
-            ["status_type"],
+            ["status_id"],
             ["bikeparking_statuses.id"],
         ),
         sa.ForeignKeyConstraint(
@@ -268,8 +268,8 @@ def upgrade():
         "bikeparking_submission_status_updates", schema=None
     ) as batch_op:
         batch_op.create_index(
-            batch_op.f("ix_bikeparking_submission_status_updates_status_type"),
-            ["status_type"],
+            batch_op.f("ix_bikeparking_submission_status_updates_status_id"),
+            ["status_id"],
             unique=False,
         )
         batch_op.create_index(
@@ -320,7 +320,7 @@ def downgrade():
             batch_op.f("ix_bikeparking_submission_status_updates_user_id")
         )
         batch_op.drop_index(
-            batch_op.f("ix_bikeparking_submission_status_updates_status_type")
+            batch_op.f("ix_bikeparking_submission_status_updates_status_id")
         )
 
     op.drop_table("bikeparking_submission_status_updates")
@@ -370,7 +370,7 @@ def downgrade():
             )
         )
         batch_op.drop_index(
-            batch_op.f("ix_bikeparking_submission_status_updates_version_status_type")
+            batch_op.f("ix_bikeparking_submission_status_updates_version_status_id")
         )
         batch_op.drop_index(
             batch_op.f(

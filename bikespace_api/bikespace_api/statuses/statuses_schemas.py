@@ -46,12 +46,7 @@ class BikeParkingStatusSchema(ma.Schema):
 
 class SubmissionStatusUpdateSchema(SubmissionUpdateSchema):
     user = ma.fields.Pluck(UserSchema, "username", required=True, dump_only=True)
-    status_id = ma.fields.Pluck(
-        BikeParkingStatusSchema,
-        "internal_code",
-        load_only=True,
-        required=True,
-    )
+    status_internal_code = ma.fields.String(load_only=True, required=True)
     status = ma.fields.Nested(BikeParkingStatusSchema, dump_only=True)
 
 
