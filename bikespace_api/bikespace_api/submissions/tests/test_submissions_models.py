@@ -246,9 +246,7 @@ class TestSubmissionCurrentStatus:
         THEN every submission shows that status update
         """
         with flask_app.app_context():
-            submission_ids = [
-                _make_submission(f"shared {i}") for i in range(3)
-            ]  # pragma: no cover
+            submission_ids = [_make_submission(f"shared {i}") for i in range(3)]
             update_id = _add_status_update(submission_ids, "reported_to_city", PAST)
 
             for submission_id in submission_ids:
@@ -261,9 +259,7 @@ class TestSubmissionCurrentStatus:
                 db.select(Submission).where(Submission.id.in_(submission_ids))
             ).all()
             assert len(submissions) == 3
-            assert {s.current_status_update.id for s in submissions} == {
-                update_id
-            }  # pragma: no cover
+            assert {s.current_status_update.id for s in submissions} == {update_id}
 
     def test_current_status_partitioned_by_submission(self, flask_app, clean_db):
         """
@@ -282,7 +278,7 @@ class TestSubmissionCurrentStatus:
             )
 
             db.session.expunge_all()
-            submissions = {  # pragma: no cover
+            submissions = {
                 s.id: s
                 for s in db.session.scalars(
                     db.select(Submission).where(

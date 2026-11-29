@@ -164,7 +164,7 @@ def get_submissions_geo_json() -> Response:
             geometry=Point((submission.longitude, submission.latitude)),
             properties=submission,
         )
-        for submission in submissions  # pragma: no cover
+        for submission in submissions
     ]
     feature_collection = FeatureCollection(submission_features)
 

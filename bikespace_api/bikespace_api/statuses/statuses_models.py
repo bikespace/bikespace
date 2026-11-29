@@ -155,7 +155,7 @@ class SubmissionStatusUpdate(SubmissionUpdate, db.Model):
 
     @property
     def submission_ids(self) -> list[int]:
-        return [s.id for s in self.submissions]  # pragma: no cover
+        return [s.id for s in self.submissions]
 
 
 CommentUpdateToSubmission = sa.Table(
@@ -214,4 +214,4 @@ class SubmissionComment(SubmissionUpdate, db.Model):
 
     @property
     def submission_ids(self) -> list[int]:
-        return [s.id for s in self.submissions]  # pragma: no cover
+        return [s.id for s in self.submissions]

@@ -305,7 +305,7 @@ class TestPatchOrDeleteSubmission:
 
             # patch submission
             updated_issues = [IssueType.NOT_PROVIDED, IssueType.DAMAGED]
-            updated_content = {  # pragma: no cover
+            updated_content = {
                 "comments": "updated comment",
                 "issues": [str(issue.value) for issue in updated_issues],
             }
@@ -348,7 +348,7 @@ class TestPatchOrDeleteSubmission:
 
             # patch submission without auth
             updated_issues = [IssueType.NOT_PROVIDED, IssueType.DAMAGED]
-            updated_content = {  # pragma: no cover
+            updated_content = {
                 "comments": "updated comment",
                 "issues": [str(issue.value) for issue in updated_issues],
             }
@@ -391,7 +391,7 @@ class TestPatchOrDeleteSubmission:
 
             # patch submission without auth
             updated_issues = [IssueType.NOT_PROVIDED, IssueType.DAMAGED]
-            updated_content = {  # pragma: no cover
+            updated_content = {
                 "comments": "updated comment",
                 "issues": [str(issue.value) for issue in updated_issues],
             }
@@ -915,9 +915,7 @@ class TestSubmissionStatusOutput:
         """
         response = test_client.get("/api/v2/submissions")
         assert response.status_code == HTTPStatus.OK
-        submissions = {
-            s["id"]: s for s in response.json["submissions"]
-        }  # pragma: no cover
+        submissions = {s["id"]: s for s in response.json["submissions"]}
 
         assert set(submissions[SUBMISSION_WITH_UPDATES_ID]["status"]) == (
             STATUS_DISPLAY_FIELDS
@@ -941,7 +939,7 @@ class TestSubmissionStatusOutput:
             "/api/v2/submissions", headers={"Accept": "application/geo+json"}
         )
         assert response.status_code == HTTPStatus.OK
-        properties = {  # pragma: no cover
+        properties = {
             f["properties"]["id"]: f["properties"]
             for f in json.loads(response.get_data())["features"]
         }
@@ -968,13 +966,11 @@ class TestSubmissionStatusOutput:
         reader = csv.DictReader(StringIO(response.get_data(as_text=True)))
 
         assert "status" not in reader.fieldnames
-        assert {
-            f"status.{field}" for field in STATUS_DISPLAY_FIELDS
-        } <= set(  # pragma: no cover
+        assert {f"status.{field}" for field in STATUS_DISPLAY_FIELDS} <= set(
             reader.fieldnames
         )
 
-        rows = {int(row["id"]): row for row in reader}  # pragma: no cover
+        rows = {int(row["id"]): row for row in reader}
         assert rows[SUBMISSION_WITH_UPDATES_ID]["status.internal_code"] == "resolved"
         assert rows[SUBMISSION_WITH_UPDATES_ID]["status.label"] == "Resolved"
         assert rows[SUBMISSION_WITH_UPDATES_ID]["status.code"] == "resolved_success"
@@ -991,9 +987,7 @@ class TestSubmissionVersion:
         """Return the submission's version from the single and list endpoints."""
         single = test_client.get(f"/api/v2/submissions/{submission_id}").json
         listed = test_client.get("/api/v2/submissions?limit=1000").json
-        (from_list,) = [
-            s for s in listed["submissions"] if s["id"] == submission_id
-        ]  # pragma: no cover
+        (from_list,) = [s for s in listed["submissions"] if s["id"] == submission_id]
         return single["version"], from_list["version"]
 
     @pytest.mark.uses_db
@@ -1074,7 +1068,7 @@ def _add_submissions_with_updates(
             )
     db.session.add_all(submissions)
     db.session.commit()
-    return [s.id for s in submissions]  # pragma: no cover
+    return [s.id for s in submissions]
 
 
 class TestSubmissionQueryCounts:

@@ -65,7 +65,7 @@ class TestGetBikeParkingStatuses:
 
         response = test_client.get("/api/v2/submissions/bikeparking-statuses")
         assert response.status_code == HTTPStatus.OK
-        returned_names = [s["internal_code"] for s in response.json]  # pragma: no cover
+        returned_names = [s["internal_code"] for s in response.json]
         assert VISIBLE_STATUS["internal_code"] in returned_names
         assert HIDDEN_STATUS["internal_code"] in returned_names
 
@@ -95,7 +95,7 @@ class TestGetBikeParkingStatuses:
                 "hide_by_default",
                 "created_at",
                 "updated_at",
-            )  # pragma: no cover
+            )
         )
         assert isinstance(item["id"], int)
         assert isinstance(item["code"], str)
@@ -493,7 +493,7 @@ class TestPostSubmissionStatusUpdate:
 
         submission = test_client.get(url).json
         assert submission["status"]["internal_code"] == "reported_to_city"
-        assert [u["id"] for u in submission["status_updates"]] == [  # pragma: no cover
+        assert [u["id"] for u in submission["status_updates"]] == [
             response.json["submission_status_update_id"]
         ]
         assert submission["status_updates"][0]["user"] == admin_user["username"]

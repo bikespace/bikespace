@@ -33,7 +33,7 @@ def _get_status(internal_code: str) -> BikeParkingStatus:
 
 
 def _make_submissions(n: int) -> list[Submission]:
-    submissions = [  # pragma: no cover
+    submissions = [
         Submission(
             43.65,
             -79.38,
@@ -110,7 +110,7 @@ def test_all_status_name_enum_values():
         "closed_unresolved",
         "invalid_submission",
     }
-    assert {m.value for m in StatusName} == expected_values  # pragma: no cover
+    assert {m.value for m in StatusName} == expected_values
 
 
 @pytest.mark.parametrize("enum_class", [ModerationStatus, VisibilityStatus])
@@ -182,7 +182,7 @@ class TestSubmissionUpdateModels:
         """
         with flask_app.app_context():
             submissions = _make_submissions(3)
-            expected_ids = {s.id for s in submissions}  # pragma: no cover
+            expected_ids = {s.id for s in submissions}
             update = SubmissionStatusUpdate(
                 submissions=submissions,
                 user_id=_get_admin().id,
@@ -234,12 +234,8 @@ class TestSubmissionUpdateModels:
             assert comment.user.email == admin_user["email"]
 
             admin = _get_admin()
-            assert update_id in {
-                u.id for u in admin.submission_status_updates
-            }  # pragma: no cover
-            assert comment_id in {
-                c.id for c in admin.submission_comment_updates
-            }  # pragma: no cover
+            assert update_id in {u.id for u in admin.submission_status_updates}
+            assert comment_id in {c.id for c in admin.submission_comment_updates}
 
     def test_submission_back_populates(self, flask_app, clean_db):
         """

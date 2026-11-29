@@ -34,7 +34,7 @@ def test_seed_base_data_skips_existing_roles(flask_app):
         seed_base_data()
 
         roles = db.session.query(Role).all()
-        assert {r.name for r in roles} == {  # pragma: no branch
+        assert {r.name for r in roles} == {
             ApplicationRoles.USER,
             ApplicationRoles.EDITOR,
             ApplicationRoles.SUPERUSER,
@@ -78,9 +78,7 @@ def test_seed_users_have_expected_roles(flask_app, clean_db, user_key):
     with flask_app.app_context():
         user = User.query.filter_by(email=expected["email"]).one()
         assert user.username == expected["username"]
-        assert {r.name for r in user.roles} == set(
-            expected["roles"]
-        )  # pragma: no cover
+        assert {r.name for r in user.roles} == set(expected["roles"])
 
 
 @pytest.mark.uses_db

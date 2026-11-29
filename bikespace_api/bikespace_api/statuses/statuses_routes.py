@@ -37,7 +37,7 @@ def get_submissions_or_404(submission_ids: list[int]) -> list[Submission]:
     submissions = db.session.scalars(
         db.select(Submission).where(Submission.id.in_(ids))
     ).all()
-    missing = ids - {s.id for s in submissions}  # pragma: no cover
+    missing = ids - {s.id for s in submissions}
     if missing:
         abort(
             HTTPStatus.NOT_FOUND,

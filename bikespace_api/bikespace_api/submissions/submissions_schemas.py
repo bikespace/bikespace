@@ -71,10 +71,7 @@ class GeoJSONSubmissionsSchema(ma.Schema):
 
 SubmissionCSVSchema = ma.Schema.from_dict(
     {k: v for k, v in SubmissionSchema._declared_fields.items() if k != "status"}
-    | {
-        f"issue_{issue.value}": ma.fields.Boolean()
-        for issue in IssueType  # pragma: no cover
-    }
+    | {f"issue_{issue.value}": ma.fields.Boolean() for issue in IssueType}
     | {
         f"status.{status_field}": BikeParkingStatusDisplaySchema._declared_fields[
             status_field
@@ -126,7 +123,7 @@ def get_changeset_fields(schema: type[ma.Schema]) -> type[ma.Schema]:
         field.allow_none = True
     changeset_fields = {
         k: ma.fields.List(v, validate=ma.validate.Length(equal=2))
-        for k, v in parent_fields.items()  # pragma: no cover
+        for k, v in parent_fields.items()
     }
     return ma.Schema.from_dict(changeset_fields, name="SubmissionChangesetSchema")  # type: ignore
 
