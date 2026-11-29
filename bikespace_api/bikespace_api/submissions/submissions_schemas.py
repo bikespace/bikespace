@@ -39,9 +39,12 @@ class SubmissionSchema(ma.Schema):
     )
     version = ma.fields.Integer(dump_only=True, validate=ma.validate.Range(min=1))
     version_history_url = ma.fields.Url(dump_only=True)
-    user = ma.fields.Pluck(UserSchema, "username")
+    user = ma.fields.Pluck(UserSchema, "username", dump_only=True)
     status = ma.fields.Nested(
-        BikeParkingStatusDisplaySchema, allow_none=True, dump_default=None
+        BikeParkingStatusDisplaySchema,
+        allow_none=True,
+        dump_default=None,
+        dump_only=True,
     )
 
 

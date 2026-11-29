@@ -591,6 +591,75 @@ class TestPatchOrDeleteSubmission:
             assert response_patch.json["status"] == "Internal Server Error"
 
     @pytest.mark.uses_db
+    @pytest.mark.parametrize(
+        "read_only_field",
+        [
+            {"user": "someone_else"},
+            {"status": {"code": "resolved_success"}},
+        ],
+        ids=["user", "status"],
+    )
+    def test_patch_submission_rejects_read_only_fields(
+        self,
+        flask_app,
+        test_client,
+        dummy_submission,
+        token_auth_headers_admin,
+        read_only_field,
+        clean_db,
+    ):
+        """
+        GIVEN a Flask application configured for testing
+        WHEN PATCH '/api/v2/submissions/{submission_id}' includes a read-only field
+        THEN check that the request is rejected as invalid and the submission is unchanged
+        """
+        with flask_app.app_context():
+            response_create = test_client.post(
+                "/api/v2/submissions",
+                json=dummy_submission,
+                headers=token_auth_headers_admin,
+            )
+            assert response_create.status_code == HTTPStatus.CREATED
+            submission_id = response_create.json["submission_id"]
+
+            response_patch = test_client.patch(
+                f"/api/v2/submissions/{submission_id}",
+                json=read_only_field,
+                headers=token_auth_headers_admin,
+            )
+            assert response_patch.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+            submission = db.session.get(Submission, submission_id)
+            assert submission.version == 1
+
+    @pytest.mark.uses_db
+    @pytest.mark.parametrize(
+        "read_only_field",
+        [
+            {"user": "someone_else"},
+            {"status": {"code": "resolved_success"}},
+        ],
+        ids=["user", "status"],
+    )
+    def test_post_submission_rejects_read_only_fields(
+        self,
+        test_client,
+        dummy_submission,
+        read_only_field,
+        clean_db,
+    ):
+        """
+        GIVEN a Flask application configured for testing
+        WHEN POST '/api/v2/submissions' includes a read-only field
+        THEN check that the request is rejected as invalid
+        """
+        response = test_client.post(
+            "/api/v2/submissions",
+            json=dummy_submission | read_only_field,
+        )
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+    @pytest.mark.uses_db
     def test_delete_submission(
         self,
         flask_app,
