@@ -147,13 +147,13 @@ jest --coverage=false PATH_TO_TEST_FILE
 For single tests on components that use `Date` or `DateTime`, you may want to use:
 
 ```shell
-TZ='America/Toronto' jest --coverage=false PATH_TO_TEST_FILE
+npx jest --coverage=false PATH_TO_TEST_FILE
 ```
 
 To run tests on all changes in a branch compared to main, you can run:
 
 ```shell
-TZ='America/Toronto' jest --coverage --changedSince=origin/main
+npx jest --coverage --changedSince=origin/main
 ```
 
 You may need to make sure that Jest is in your global path. More instructions on using the Jest CLI can be found here: https://jestjs.io/docs/getting-started#running-from-command-line

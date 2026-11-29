@@ -1,7 +1,7 @@
 import {fetchLtsDataLastModified} from './use-lts-data-last-modified-query';
 
 // Test the fetchLtsDataLastModified function to ensure it reads the Last-Modified header of the LTS pmtiles file and formats it as a local date.
-// Run this command to test: TZ='America/Toronto' npx jest --runInBand --coverage=false src/hooks/use-lts-data-last-modified-query.test.ts
+// Run this command to test: npx jest --runInBand --coverage=false src/hooks/use-lts-data-last-modified-query.test.ts
 
 const ltsUrl = 'https://example.com/lts.pmtiles';
 
