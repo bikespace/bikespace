@@ -50,6 +50,12 @@ class User(db.Model, UserMixin):
         "Role", secondary=roles_users, back_populates="users"
     )
     submissions: so.Mapped[list["Submission"]] = so.relationship(back_populates="user")
+    submission_status_updates: so.Mapped[list["SubmissionStatusUpdate"]] = (
+        so.relationship(back_populates="user")
+    )
+    submission_comment_updates: so.Mapped[list["SubmissionComment"]] = so.relationship(
+        back_populates="user"
+    )
     fs_uniquifier: so.Mapped[str] = so.mapped_column(
         sa.String(64), unique=True, nullable=False
     )

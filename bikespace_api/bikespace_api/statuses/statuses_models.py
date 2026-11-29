@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from enum import Enum
+from typing import Optional
 
 import sqlalchemy as sa
 import sqlalchemy.orm as so
@@ -88,9 +89,6 @@ class SubmissionUpdate:
     """Shared base model for SubmissionComment and SubmissionStatusUpdate"""
 
     id: so.Mapped[int] = so.mapped_column(primary_key=True, autoincrement=True)
-    user_id: so.Mapped[int | None] = so.mapped_column(
-        sa.ForeignKey("user.id"), index=True
-    )
     comments: so.Mapped[str | None] = so.mapped_column(
         sa.Text,
         default=None,
@@ -133,7 +131,7 @@ class SubmissionStatusUpdate(SubmissionUpdate, db.Model):
     Inherits from SubmissionUpdate with the following changes:
 
     - Add specific relationship to submissions via join table
-    - User is required
+    - Add specific (required) relationship to users
     - Linked to a BikeParkingStatus
     """
 
@@ -145,6 +143,9 @@ class SubmissionStatusUpdate(SubmissionUpdate, db.Model):
         back_populates="status_updates",
     )
     user_id: so.Mapped[int] = so.mapped_column(sa.ForeignKey("user.id"), index=True)
+    user: so.Mapped["User"] = so.relationship(
+        back_populates="submission_status_updates", lazy="joined"
+    )
     status_id: so.Mapped[int] = so.mapped_column(
         sa.ForeignKey("bikeparking_statuses.id"), index=True
     )
@@ -182,6 +183,7 @@ class SubmissionComment(SubmissionUpdate, db.Model):
     Inherits from SubmissionUpdate with the following changes:
 
     - Add specific relationship to submissions via join table
+    - Add specific (optional) relationship to users
     - `comments` are required
     - Add `visibility` flag to allow for private comments for internal admin use
     """
@@ -189,6 +191,12 @@ class SubmissionComment(SubmissionUpdate, db.Model):
     __tablename__ = "bikeparking_submission_comments"
     __versioned__ = {}
 
+    user_id: so.Mapped[int | None] = so.mapped_column(
+        sa.ForeignKey("user.id"), index=True
+    )
+    user: so.Mapped[Optional["User"]] = so.relationship(
+        back_populates="submission_comment_updates", lazy="joined"
+    )
     submissions: so.Mapped[list["Submission"]] = so.relationship(
         secondary=CommentUpdateToSubmission,
         back_populates="comment_updates",
