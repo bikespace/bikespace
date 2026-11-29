@@ -130,7 +130,7 @@ class Submission(db.Model):
             key=lambda update: (
                 update.effective_datetime,
                 update.submitted_datetime,
-                update.update_type,
+                update.update_type.value,
             ),
             reverse=True,  # newest at top
         )
