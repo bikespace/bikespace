@@ -596,7 +596,7 @@ class TestPostSubmissionComment:
             else {"Accept": "application/json"}
         )
         response = test_client.post(COMMENTS_URL, json=comment_payload, headers=headers)
-        assert response.status_code in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN)
+        assert response.status_code == HTTPStatus.FORBIDDEN
 
     @pytest.mark.uses_db
     @pytest.mark.parametrize(

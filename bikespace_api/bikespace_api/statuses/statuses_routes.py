@@ -181,7 +181,7 @@ def post_submission_comment(new_data):
         )
     ):
         abort(
-            HTTPStatus.UNAUTHORIZED,
+            HTTPStatus.FORBIDDEN,
             message='Insufficient role authorization to post a private comment. Please try again with "visibility"="public" or log in as a user with a sufficient role.',
         )
 
