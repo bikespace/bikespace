@@ -1,9 +1,18 @@
+import csv
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http import HTTPStatus
+from io import StringIO
 from unittest.mock import patch
 
 import pytest
+from bikespace_api.admin.admin_models import User
+from bikespace_api.seed import admin_user, non_admin_user
+from bikespace_api.statuses.statuses_models import (
+    BikeParkingStatus,
+    SubmissionComment,
+    SubmissionStatusUpdate,
+)
 from bikespace_api.submissions.submissions_models import (
     IssueType,
     ParkingDuration,
@@ -801,3 +810,340 @@ class TestRollback:
 
             assert submission_query.first() is None
             assert versions_query.count() == 6
+
+
+# STATUS AND UPDATE OUTPUT
+# ------------------------
+
+# see seed.py: submission 1 has a "resolved" status update and a comment by the admin user; submissions 2-4 have no updates
+SUBMISSION_WITH_UPDATES_ID = 1
+SUBMISSION_WITHOUT_UPDATES_ID = 2
+STATUS_DISPLAY_FIELDS = {
+    "code",
+    "label",
+    "internal_code",
+    "description",
+    "hide_by_default",
+}
+
+
+class TestSubmissionStatusOutput:
+    """Tests for status, status_updates, and comment_updates in GET /api/v2/submissions and GET /api/v2/submissions/{submission_id}"""
+
+    @pytest.mark.uses_db
+    def test_single_submission_with_updates(self, test_client, clean_db):
+        """
+        GIVEN a seeded submission with one status update and one comment by the admin user
+        WHEN GET '/api/v2/submissions/{submission_id}' is requested
+        THEN the response includes the current status (display fields only) and full lists of status updates and comments, each with the author's username
+        """
+        response = test_client.get(f"/api/v2/submissions/{SUBMISSION_WITH_UPDATES_ID}")
+        assert response.status_code == HTTPStatus.OK
+        data = response.json
+
+        assert set(data["status"]) == STATUS_DISPLAY_FIELDS
+        assert data["status"]["internal_code"] == "resolved"
+        assert data["status"]["code"] == "resolved_success"
+        assert data["status"]["label"] == "Resolved"
+
+        assert len(data["status_updates"]) == 1
+        status_update = data["status_updates"][0]
+        assert status_update["user"] == admin_user["username"]
+        assert status_update["comments"] == "status update 1"
+        assert status_update["submission_ids"] == [SUBMISSION_WITH_UPDATES_ID]
+        assert status_update["status"] == data["status"]
+        assert status_update["moderation_status"] is None
+        assert all(
+            k in status_update
+            for k in ("id", "effective_datetime", "submitted_datetime")
+        )
+        assert "status_internal_code" not in status_update  # load only
+
+        assert len(data["comment_updates"]) == 1
+        comment = data["comment_updates"][0]
+        assert comment["user"] == admin_user["username"]
+        assert comment["comments"] == "comment update 1"
+        assert comment["visibility"] == "public"
+        assert comment["submission_ids"] == [SUBMISSION_WITH_UPDATES_ID]
+
+    @pytest.mark.uses_db
+    def test_single_submission_without_updates(self, test_client, clean_db):
+        """
+        GIVEN a seeded submission with no status updates or comments
+        WHEN GET '/api/v2/submissions/{submission_id}' is requested
+        THEN status is null and the update lists are empty
+        """
+        response = test_client.get(
+            f"/api/v2/submissions/{SUBMISSION_WITHOUT_UPDATES_ID}"
+        )
+        assert response.status_code == HTTPStatus.OK
+        assert response.json["status"] is None
+        assert response.json["status_updates"] == []
+        assert response.json["comment_updates"] == []
+
+    @pytest.mark.uses_db
+    def test_single_submission_anonymous_comment(self, test_client, clean_db):
+        """
+        GIVEN a comment posted without an authenticated user
+        WHEN GET '/api/v2/submissions/{submission_id}' is requested
+        THEN the comment is listed with a null user
+        """
+        response_comment = test_client.post(
+            "/api/v2/submissions/comments",
+            json={
+                "submission_ids": [SUBMISSION_WITHOUT_UPDATES_ID],
+                "comments": "anonymous comment",
+                "visibility": "public",
+                "effective_datetime": "2024-01-01T12:00:00+00:00",
+            },
+        )
+        assert response_comment.status_code == HTTPStatus.CREATED
+
+        response = test_client.get(
+            f"/api/v2/submissions/{SUBMISSION_WITHOUT_UPDATES_ID}"
+        )
+        (comment,) = response.json["comment_updates"]
+        assert comment["comments"] == "anonymous comment"
+        assert comment["user"] is None
+
+    @pytest.mark.uses_db
+    def test_list_json_status(self, test_client, clean_db):
+        """
+        GIVEN the seeded submissions
+        WHEN GET '/api/v2/submissions' is requested as JSON
+        THEN each submission has a status (null when there are no updates) and the full update lists are not included
+        """
+        response = test_client.get("/api/v2/submissions")
+        assert response.status_code == HTTPStatus.OK
+        submissions = {
+            s["id"]: s for s in response.json["submissions"]
+        }  # pragma: no cover
+
+        assert set(submissions[SUBMISSION_WITH_UPDATES_ID]["status"]) == (
+            STATUS_DISPLAY_FIELDS
+        )
+        assert submissions[SUBMISSION_WITH_UPDATES_ID]["status"]["internal_code"] == (
+            "resolved"
+        )
+        assert submissions[SUBMISSION_WITHOUT_UPDATES_ID]["status"] is None
+        for submission in submissions.values():
+            assert "status_updates" not in submission
+            assert "comment_updates" not in submission
+
+    @pytest.mark.uses_db
+    def test_list_geojson_status(self, test_client, clean_db):
+        """
+        GIVEN the seeded submissions
+        WHEN GET '/api/v2/submissions' is requested as GeoJSON
+        THEN each feature's properties include the status (null when there are no updates) but not the full update lists
+        """
+        response = test_client.get(
+            "/api/v2/submissions", headers={"Accept": "application/geo+json"}
+        )
+        assert response.status_code == HTTPStatus.OK
+        properties = {  # pragma: no cover
+            f["properties"]["id"]: f["properties"]
+            for f in json.loads(response.get_data())["features"]
+        }
+
+        assert properties[SUBMISSION_WITH_UPDATES_ID]["status"]["internal_code"] == (
+            "resolved"
+        )
+        assert properties[SUBMISSION_WITHOUT_UPDATES_ID]["status"] is None
+        for submission in properties.values():
+            assert "status_updates" not in submission
+            assert "comment_updates" not in submission
+
+    @pytest.mark.uses_db
+    def test_list_csv_status_columns(self, test_client, clean_db):
+        """
+        GIVEN the seeded submissions
+        WHEN GET '/api/v2/submissions' is requested as CSV
+        THEN the status is flattened into "status.<field>" columns (blank when there are no updates) with no nested "status" column
+        """
+        response = test_client.get(
+            "/api/v2/submissions", headers={"Accept": "text/csv"}
+        )
+        assert response.status_code == HTTPStatus.OK
+        reader = csv.DictReader(StringIO(response.get_data(as_text=True)))
+
+        assert "status" not in reader.fieldnames
+        assert {
+            f"status.{field}" for field in STATUS_DISPLAY_FIELDS
+        } <= set(  # pragma: no cover
+            reader.fieldnames
+        )
+
+        rows = {int(row["id"]): row for row in reader}  # pragma: no cover
+        assert rows[SUBMISSION_WITH_UPDATES_ID]["status.internal_code"] == "resolved"
+        assert rows[SUBMISSION_WITH_UPDATES_ID]["status.label"] == "Resolved"
+        assert rows[SUBMISSION_WITH_UPDATES_ID]["status.code"] == "resolved_success"
+        assert rows[SUBMISSION_WITH_UPDATES_ID]["status.hide_by_default"] == "False"
+        for field in STATUS_DISPLAY_FIELDS:
+            assert rows[SUBMISSION_WITHOUT_UPDATES_ID][f"status.{field}"] == ""
+
+
+class TestSubmissionVersion:
+    """Tests for the version field on GET /api/v2/submissions and GET /api/v2/submissions/{submission_id}"""
+
+    @staticmethod
+    def _get_versions(test_client, submission_id) -> tuple[int, int]:
+        """Return the submission's version from the single and list endpoints."""
+        single = test_client.get(f"/api/v2/submissions/{submission_id}").json
+        listed = test_client.get("/api/v2/submissions?limit=1000").json
+        (from_list,) = [
+            s for s in listed["submissions"] if s["id"] == submission_id
+        ]  # pragma: no cover
+        return single["version"], from_list["version"]
+
+    @pytest.mark.uses_db
+    def test_version_increments_after_patch(
+        self, test_client, token_auth_headers_admin, dummy_submission
+    ):
+        """
+        GIVEN a newly created submission
+        WHEN it is patched once
+        THEN its version is 1 before the patch and 2 after, in both the single submission and list responses
+        """
+        response_create = test_client.post(
+            "/api/v2/submissions",
+            json=dummy_submission,
+            headers=token_auth_headers_admin,
+        )
+        assert response_create.status_code == HTTPStatus.CREATED
+        submission_id = response_create.json["submission_id"]
+
+        assert self._get_versions(test_client, submission_id) == (1, 1)
+
+        response_patch = test_client.patch(
+            f"/api/v2/submissions/{submission_id}",
+            json={"comments": "version test"},
+            headers=token_auth_headers_admin,
+        )
+        assert response_patch.status_code == HTTPStatus.OK
+
+        assert self._get_versions(test_client, submission_id) == (2, 2)
+
+
+# QUERY COUNTS
+# ------------
+
+
+def _add_submissions_with_updates(
+    n: int, status_updates_each: int = 2, comments_each: int = 1
+) -> list[int]:
+    """Create n submissions, alternating between the two seeded users, each with the given number of status updates and comments. Requires an active app context. Returns the new submission ids."""
+    users = db.session.scalars(
+        db.select(User).where(
+            User.email.in_([admin_user["email"], non_admin_user["email"]])
+        )
+    ).all()
+    statuses = db.session.scalars(
+        db.select(BikeParkingStatus).where(
+            BikeParkingStatus.internal_code.in_(["new_report", "resolved"])
+        )
+    ).all()
+    past = datetime.now(timezone.utc) - timedelta(days=1)
+    submissions = []
+    for i in range(n):
+        user = users[i % len(users)]
+        submission = Submission(
+            43.65,
+            -79.38,
+            [IssueType.FULL],
+            ParkingDuration.MINUTES,
+            past,
+            f"query count {i}",
+            user.id,
+        )
+        submissions.append(submission)
+        for j in range(status_updates_each):
+            db.session.add(
+                SubmissionStatusUpdate(
+                    submissions=[submission],
+                    user_id=user.id,
+                    status=statuses[j % len(statuses)],
+                    effective_datetime=past + timedelta(minutes=j),
+                )
+            )
+        for _ in range(comments_each):
+            db.session.add(
+                SubmissionComment(
+                    submissions=[submission], user_id=user.id, comments="comment"
+                )
+            )
+    db.session.add_all(submissions)
+    db.session.commit()
+    return [s.id for s in submissions]  # pragma: no cover
+
+
+class TestSubmissionQueryCounts:
+    """Guards against N+1 queries: the number of SQL statements per request should not grow with the number of submissions or updates."""
+
+    @pytest.mark.uses_db
+    @pytest.mark.parametrize(
+        "accept, expected_queries",
+        [
+            # count, page of submissions with joined user, selectin current status (with joined status and user)
+            pytest.param("application/json", 3, id="json"),
+            # all submissions with joined user, selectin current status
+            pytest.param("application/geo+json", 2, id="geojson"),
+            pytest.param("text/csv", 2, id="csv"),
+        ],
+    )
+    def test_list_query_count_is_constant(
+        self, flask_app, test_client, clean_db, query_counter, accept, expected_queries
+    ):
+        """
+        GIVEN 2 and then 10 additional submissions, each with a user, status updates, and a comment
+        WHEN GET '/api/v2/submissions' is requested in JSON, GeoJSON, or CSV format
+        THEN the same fixed number of queries is executed for both dataset sizes
+        """
+        headers = {"Accept": accept}
+
+        with flask_app.app_context():
+            _add_submissions_with_updates(2)
+        with query_counter.count():
+            response_small = test_client.get("/api/v2/submissions", headers=headers)
+        small_count = len(query_counter)
+
+        with flask_app.app_context():
+            _add_submissions_with_updates(8)
+        with query_counter.count():
+            response_large = test_client.get("/api/v2/submissions", headers=headers)
+        large_count = len(query_counter)
+
+        assert response_small.status_code == HTTPStatus.OK
+        assert response_large.status_code == HTTPStatus.OK
+        assert len(response_large.get_data()) > len(response_small.get_data())
+        assert small_count == large_count == expected_queries, query_counter.statements
+
+    @pytest.mark.uses_db
+    @pytest.mark.xfail(
+        strict=True,
+        reason="N+1: SubmissionStatusUpdate.submission_ids and SubmissionComment.submission_ids lazy-load each update's submissions with a separate query",
+    )
+    def test_single_query_count_is_constant(
+        self, flask_app, test_client, clean_db, query_counter
+    ):
+        """
+        GIVEN a submission with 2 status updates and 1 comment, and another with 10 status updates and 5 comments
+        WHEN GET '/api/v2/submissions/{submission_id}' is requested for each
+        THEN the same fixed number of queries is executed for both
+        """
+        with flask_app.app_context():
+            (few_id,) = _add_submissions_with_updates(1, 2, 1)
+            (many_id,) = _add_submissions_with_updates(1, 10, 5)
+
+        counts = {}
+        for submission_id, n_updates, n_comments in ((few_id, 2, 1), (many_id, 10, 5)):
+            with query_counter.count():
+                response = test_client.get(f"/api/v2/submissions/{submission_id}")
+            assert response.status_code == HTTPStatus.OK
+            assert len(response.json["status_updates"]) == n_updates
+            assert len(response.json["comment_updates"]) == n_comments
+            assert all(u["user"] for u in response.json["status_updates"])
+            assert all(c["user"] for c in response.json["comment_updates"])
+            counts[submission_id] = len(query_counter)
+
+        assert counts[few_id] == counts[many_id], query_counter.statements

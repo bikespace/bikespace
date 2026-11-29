@@ -1,11 +1,15 @@
+from contextlib import contextmanager
 from datetime import datetime
 
 import pytest
+import sqlalchemy as sa
+from flask_security.utils import hash_password
 from sqlalchemy import text
 from sqlalchemy_utils import create_database, database_exists, drop_database
 
-from bikespace_api import create_app, db
+from bikespace_api import create_app, create_userdatastore, db
 from bikespace_api.admin.admin_models import Role, User
+from bikespace_api.admin.roles import ApplicationRoles
 from bikespace_api.seed import admin_user, non_admin_user, seed_base_data
 from bikespace_api.submissions.submissions_models import (
     IssueType,
@@ -142,3 +146,79 @@ def token_auth_headers_regular_user(flask_app, clean_db):
         "Authentication-Token": token,
         "Accept": "application/json",
     }
+
+
+editor_user = {
+    "username": "editoruser",
+    "first_name": "Editor",
+    "last_name": "User",
+    "email": "editor@example.com",
+    "password": "editor",
+}
+
+
+@pytest.fixture()
+def token_auth_headers_editor(flask_app, clean_db):
+    """Create a user with only the EDITOR role (not part of the base seed data) and return token auth headers for them."""
+    with flask_app.app_context():
+        user_datastore = create_userdatastore(db, User, Role)
+        editor_role = user_datastore.find_or_create_role(name=ApplicationRoles.EDITOR)
+        user = user_datastore.create_user(
+            username=editor_user["username"],
+            first_name=editor_user["first_name"],
+            last_name=editor_user["last_name"],
+            email=editor_user["email"],
+            password=hash_password(editor_user["password"]),
+            roles=[editor_role],
+        )
+        db.session.commit()
+        token = user.get_auth_token()
+    return {
+        "Authentication-Token": token,
+        "Accept": "application/json",
+    }
+
+
+class QueryCounter:
+    """Records the SQL statements sent to the database while `count()` is active."""
+
+    def __init__(self):
+        self.statements: list[str] = []
+        self._recording = False
+
+    def _record(self, conn, cursor, statement, parameters, context, executemany):
+        if self._recording:
+            self.statements.append(statement)
+
+    @contextmanager
+    def count(self):
+        """Context manager that clears previously recorded statements and records all statements executed inside the block."""
+        self.statements = []
+        self._recording = True
+        try:
+            yield self
+        finally:
+            self._recording = False
+
+    def __len__(self):
+        return len(self.statements)
+
+
+@pytest.fixture()
+def query_counter(flask_app):
+    """Count SQL statements executed against the test app's engine via the `before_cursor_execute` event.
+
+    Usage:
+
+    ```python
+    with query_counter.count():
+        test_client.get(...)
+    assert len(query_counter) == 3
+    ```
+    """
+    counter = QueryCounter()
+    with flask_app.app_context():
+        engine = db.engine
+    sa.event.listen(engine, "before_cursor_execute", counter._record)
+    yield counter
+    sa.event.remove(engine, "before_cursor_execute", counter._record)
