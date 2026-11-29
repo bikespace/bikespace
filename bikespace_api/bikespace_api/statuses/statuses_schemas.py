@@ -44,10 +44,17 @@ class BikeParkingStatusSchema(ma.Schema):
     updated_at = ma.fields.AwareDateTime(format="iso", dump_only=True)
 
 
+class BikeParkingStatusDisplaySchema(BikeParkingStatusSchema):
+    """Partial schema for nested BikeParkingStatus fields"""
+
+    class Meta:
+        exclude = ("id", "created_at", "updated_at")
+
+
 class SubmissionStatusUpdateSchema(SubmissionUpdateSchema):
     user = ma.fields.Pluck(UserSchema, "username", required=True, dump_only=True)
     status_internal_code = ma.fields.String(load_only=True, required=True)
-    status = ma.fields.Nested(BikeParkingStatusSchema, dump_only=True)
+    status = ma.fields.Nested(BikeParkingStatusDisplaySchema, dump_only=True)
 
 
 class SubmissionCommentSchema(SubmissionUpdateSchema):

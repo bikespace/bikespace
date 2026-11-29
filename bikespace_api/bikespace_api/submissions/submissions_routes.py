@@ -23,6 +23,7 @@ from bikespace_api.submissions.submissions_schemas import (
     GeoJSONSubmissionsSchema,
     OperationType,
     SubmissionCSVSchema,
+    SubmissionDetailSchema,
     SubmissionHistorySchema,
     SubmissionSchema,
 )
@@ -222,7 +223,7 @@ class SingleSubmission(MethodView):
     """Functions for reading, updating, and deleting a single user report of bicycle parking problems"""
 
     # GET /submissions/<submission_id>
-    @submissions_blueprint.response(HTTPStatus.OK, SubmissionSchema)
+    @submissions_blueprint.response(HTTPStatus.OK, SubmissionDetailSchema)
     def get(self, submission_id):
         """Return a single submission using its id"""
         query_result = Submission.query.filter_by(id=submission_id).first()

@@ -2,7 +2,11 @@ from enum import Enum
 
 import marshmallow as ma
 
-from bikespace_api.statuses.statuses_schemas import BikeParkingStatusSchema
+from bikespace_api.statuses.statuses_schemas import (
+    BikeParkingStatusDisplaySchema,
+    SubmissionCommentSchema,
+    SubmissionStatusUpdateSchema,
+)
 from bikespace_api.submissions.submissions_models import IssueType, ParkingDuration
 
 
@@ -13,15 +17,10 @@ class OperationType(Enum):
 
 
 class UserSchema(ma.Schema):
-    """Partial schema for User fields used by Submission handling"""
+    """Partial schema for User fields linked to Submission"""
 
     id = ma.fields.Integer(dump_only=True)
     username = ma.fields.String(allow_none=True)
-
-
-class BikeParkingStatusDisplaySchema(BikeParkingStatusSchema):
-    class Meta:
-        exclude = ("id", "created_at", "updated_at")
 
 
 class SubmissionSchema(ma.Schema):
@@ -78,6 +77,13 @@ SubmissionCSVSchema = ma.Schema.from_dict(
     },
     name="SubmissionCSVSchema",
 )
+
+
+class SubmissionDetailSchema(SubmissionSchema):
+    """Submission schema with full lists for linked status updates."""
+
+    status_updates = ma.fields.Nested(SubmissionStatusUpdateSchema, many=True)
+    comment_updates = ma.fields.Nested(SubmissionCommentSchema, many=True)
 
 
 def get_changeset_fields(schema: type[ma.Schema]) -> type[ma.Schema]:
