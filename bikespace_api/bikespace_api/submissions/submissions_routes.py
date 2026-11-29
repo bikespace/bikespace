@@ -18,8 +18,8 @@ from sqlalchemy_continuum import version_class
 from bikespace_api import db  # type: ignore
 from bikespace_api.admin.roles import USER_CAN_MODERATE
 from bikespace_api.statuses.statuses_models import (
-    ModerationStatus,
     SubmissionComment,
+    SubmissionStatusUpdate,
     VisibilityStatus,
 )
 from bikespace_api.submissions import submissions_blueprint
@@ -38,8 +38,6 @@ DEFAULT_OFFSET_LIMIT = 100
 
 # TODO status_updates and comment_updates should only be returned on the single submission endpoint; ideally as a combined "updates" list
 # there probably needs to be a way to show some kind of summary stat for number of updates as well as the current status
-
-# TODO implement filtering out for moderated updates
 
 
 class SubmissionQueryArgsSchema(ma.Schema):
@@ -254,7 +252,12 @@ class SingleSubmission(MethodView):
                         SubmissionComment.visibility == VisibilityStatus.PUBLIC,
                         SubmissionComment.moderation_status.is_(None),
                     )
-                )
+                ),
+                db.selectinload(
+                    Submission.status_updates.and_(
+                        SubmissionStatusUpdate.moderation_status.is_(None)
+                    )
+                ),
             )
         )
 

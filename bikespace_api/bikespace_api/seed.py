@@ -284,16 +284,33 @@ def seed_status_updates(
     status_update_1 = SubmissionStatusUpdate(
         submissions=[submissions["submission_1"]],
         user_id=users["admin_user"].id,
-        status_id=statuses["resolved"].id,
         status=statuses["resolved"],
         comments="status update 1",
         effective_datetime=datetime.now(UTC),
     )
-    db.session.add_all([status_update_1])
+    status_update_2 = SubmissionStatusUpdate(
+        submissions=[submissions["submission_1"]],
+        user_id=users["admin_user"].id,
+        status=statuses["app_feedback"],
+        comments="status update 2 (flagged)",
+        effective_datetime=datetime.now(UTC),
+        moderation_status=ModerationStatus.FLAGGED,
+    )
+    status_update_3 = SubmissionStatusUpdate(
+        submissions=[submissions["submission_1"]],
+        user_id=users["admin_user"].id,
+        status=statuses["archived"],
+        comments="status update 3 (blocked)",
+        effective_datetime=datetime.now(UTC),
+        moderation_status=ModerationStatus.BLOCKED,
+    )
+    db.session.add_all([status_update_1, status_update_2, status_update_3])
     db.session.commit()
 
     return {
         "status_update_1": status_update_1,
+        "status_update_2": status_update_2,
+        "status_update_3": status_update_3,
     }
 
 
