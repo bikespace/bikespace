@@ -319,10 +319,10 @@ def seed_base_data():
         - 4 canonical submissions
         - 14 bike parking statuses
         - ? submission status updates
+        - ? comment-only updates
 
     Requires an active app context.
     """
-    # TODO add to description that it also seeds statuse and comment updates
     user_datastore = create_userdatastore(db, User, Role)
 
     roles = seed_user_roles()

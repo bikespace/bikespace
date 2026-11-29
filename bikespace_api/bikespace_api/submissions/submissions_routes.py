@@ -32,10 +32,8 @@ DEFAULT_OFFSET_LIMIT = 100
 
 
 # TODO status_updates and comment_updates should only be returned on the single submission endpoint; ideally as a combined "updates" list
-# but the single submission endpoint should be returned here
-# and there probably needs to be a way to show some kind of summary stat for number of updates as well as the current status
+# there probably needs to be a way to show some kind of summary stat for number of updates as well as the current status
 
-# TODO is there a way to show all the updates together in one list?
 # TODO remember that private comments need to be gated by permission level
 # status_updates = ma.fields.Nested(SubmissionStatusUpdateSchema, many=True)
 # comment_updates = ma.fields.Nested(SubmissionCommentSchema, many=True)s
