@@ -222,7 +222,6 @@ class SingleSubmission(MethodView):
     """Functions for reading, updating, and deleting a single user report of bicycle parking problems"""
 
     # GET /submissions/<submission_id>
-    # TODO fix N+1 queries: serializing `submission_ids` on each status update and comment lazy-loads that update's `submissions` with a separate query (e.g. load `submissions` with selectin, or read the ids from the join tables); remove the xfail on test_single_query_count_is_constant once fixed
     @submissions_blueprint.response(HTTPStatus.OK, SubmissionDetailSchema)
     @submissions_blueprint.doc(
         security=[
@@ -240,22 +239,27 @@ class SingleSubmission(MethodView):
                 role in USER_CAN_MODERATE for role in getattr(current_user, "roles", [])
             )
         )
+        comment_updates = Submission.comment_updates
+        status_updates = Submission.status_updates
+        if not user_is_moderator:
+            comment_updates = comment_updates.and_(
+                SubmissionComment.visibility == VisibilityStatus.PUBLIC,
+                SubmissionComment.moderation_status.is_(None),
+            )
+            status_updates = status_updates.and_(
+                SubmissionStatusUpdate.moderation_status.is_(None)
+            )
+
+        # eager-load each update's `submissions` to avoid an N+1 when serializing `submission_ids`
         query = (
-            db.select(Submission).where(Submission.id == submission_id)
-            if user_is_moderator
-            else db.select(Submission)
+            db.select(Submission)
             .where(Submission.id == submission_id)
             .options(
-                db.selectinload(
-                    Submission.comment_updates.and_(
-                        SubmissionComment.visibility == VisibilityStatus.PUBLIC,
-                        SubmissionComment.moderation_status.is_(None),
-                    )
+                db.selectinload(comment_updates).selectinload(
+                    SubmissionComment.submissions
                 ),
-                db.selectinload(
-                    Submission.status_updates.and_(
-                        SubmissionStatusUpdate.moderation_status.is_(None)
-                    )
+                db.selectinload(status_updates).selectinload(
+                    SubmissionStatusUpdate.submissions
                 ),
             )
         )

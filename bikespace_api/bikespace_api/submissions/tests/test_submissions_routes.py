@@ -1245,18 +1245,21 @@ class TestSubmissionQueryCounts:
         assert small_count == large_count == expected_queries, query_counter.statements
 
     @pytest.mark.uses_db
-    @pytest.mark.xfail(
-        strict=True,
-        reason="N+1: SubmissionStatusUpdate.submission_ids and SubmissionComment.submission_ids lazy-load each update's submissions with a separate query",
+    @pytest.mark.parametrize(
+        "auth_fixture",
+        [None, "token_auth_headers_admin"],
+        ids=["anonymous", "moderator"],
     )
     def test_single_query_count_is_constant(
-        self, flask_app, test_client, clean_db, query_counter
+        self, request, flask_app, test_client, clean_db, query_counter, auth_fixture
     ):
         """
         GIVEN a submission with 2 status updates and 1 comment, and another with 10 status updates and 5 comments
+        GIVEN an anonymous user or a moderator
         WHEN GET '/api/v2/submissions/{submission_id}' is requested for each
         THEN the same fixed number of queries is executed for both
         """
+        headers = request.getfixturevalue(auth_fixture) if auth_fixture else {}
         with flask_app.app_context():
             (few_id,) = _add_submissions_with_updates(1, 2, 1)
             (many_id,) = _add_submissions_with_updates(1, 10, 5)
@@ -1264,7 +1267,9 @@ class TestSubmissionQueryCounts:
         counts = {}
         for submission_id, n_updates, n_comments in ((few_id, 2, 1), (many_id, 10, 5)):
             with query_counter.count():
-                response = test_client.get(f"/api/v2/submissions/{submission_id}")
+                response = test_client.get(
+                    f"/api/v2/submissions/{submission_id}", headers=headers
+                )
             assert response.status_code == HTTPStatus.OK
             status_updates = [
                 u for u in response.json["updates"] if u["type"] == "status_update"
