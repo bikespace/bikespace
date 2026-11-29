@@ -20,6 +20,11 @@ class StatusName(Enum):
         return self.name
 
 
+class SubmissionUpdateType(Enum):
+    STATUS_UPDATE = "status_update"
+    COMMENT = "comment"
+
+
 class ModerationStatus(Enum):
     FLAGGED = "flagged"
     BLOCKED = "blocked"
@@ -137,6 +142,7 @@ class SubmissionStatusUpdate(SubmissionUpdate, db.Model):
 
     __tablename__ = "bikeparking_submission_status_updates"
     __versioned__ = {}
+    update_type: SubmissionUpdateType = SubmissionUpdateType.STATUS_UPDATE
 
     submissions: so.Mapped[list["Submission"]] = so.relationship(
         secondary=StatusUpdateToSubmission,
@@ -190,6 +196,7 @@ class SubmissionComment(SubmissionUpdate, db.Model):
 
     __tablename__ = "bikeparking_submission_comments"
     __versioned__ = {}
+    update_type: SubmissionUpdateType = SubmissionUpdateType.COMMENT
 
     user_id: so.Mapped[int | None] = so.mapped_column(
         sa.ForeignKey("user.id"), index=True

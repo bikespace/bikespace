@@ -121,6 +121,20 @@ class Submission(db.Model):
             _external=True,
         )
 
+    @property
+    def updates(self):
+        """Combined list of comment and status updates, sorted by effective_datetime. Ties are broken by submitted_datetime and type."""
+
+        return sorted(
+            [*self.status_updates, *self.comment_updates],
+            key=lambda update: (
+                update.effective_datetime,
+                update.submitted_datetime,
+                update.update_type,
+            ),
+            reverse=True,  # newest at top
+        )
+
 
 # Use the SQLAlchemy "row-limited relationships with window functions" pattern
 # to look up the current status of a submission, i.e. the most recent status update

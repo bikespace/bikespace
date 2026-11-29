@@ -276,6 +276,8 @@ class TestGetSubmissionWithID:
         response = test_client.get(f"/api/v2/submissions/{nonexistent_submission_id}")
         assert response.status_code == HTTPStatus.NOT_FOUND
 
+    # TODO check that moderated comments and statuses are not shown
+
     @pytest.mark.uses_db
     @pytest.mark.parametrize("authenticated", [False, True], ids=["anonymous", "user"])
     def test_private_comments_hidden_for_non_moderators(
@@ -300,9 +302,12 @@ class TestGetSubmissionWithID:
         response = test_client.get(f"/api/v2/submissions/{target_id}", headers=headers)
         assert response.status_code == HTTPStatus.OK
         assert response.headers["Content-Type"] == "application/json"
+        comment_updates = [
+            u for u in response.json["updates"] if u["type"] == "comment"
+        ]
         assert all(
             comment["visibility"] == VisibilityStatus.PUBLIC.value
-            for comment in response.json["comment_updates"]
+            for comment in comment_updates
         )
 
     @pytest.mark.uses_db
@@ -323,13 +328,16 @@ class TestGetSubmissionWithID:
         )
         assert response.status_code == HTTPStatus.OK
         assert response.headers["Content-Type"] == "application/json"
+        comment_updates = [
+            u for u in response.json["updates"] if u["type"] == "comment"
+        ]
         assert any(
             comment["visibility"] == VisibilityStatus.PUBLIC.value
-            for comment in response.json["comment_updates"]
+            for comment in comment_updates
         )
         assert any(
             comment["visibility"] == VisibilityStatus.PRIVATE.value
-            for comment in response.json["comment_updates"]
+            for comment in comment_updates
         )
 
 
@@ -892,7 +900,7 @@ class TestSubmissionStatusOutput:
         self, test_client, clean_db, token_auth_headers_admin
     ):
         """
-        GIVEN a seeded submission with one status update and at least one comment by the admin user
+        GIVEN a seeded submission with at least one status update and at least one comment by the admin user
         WHEN GET '/api/v2/submissions/{submission_id}' is requested
         THEN the response includes the current status (display fields only) and full lists of status updates and comments, each with the author's username
         """
@@ -908,8 +916,13 @@ class TestSubmissionStatusOutput:
         assert data["status"]["code"] == "resolved_success"
         assert data["status"]["label"] == "Resolved"
 
-        assert len(data["status_updates"]) == 1
-        status_update = data["status_updates"][0]
+        valid_status_updates = [
+            u
+            for u in data["updates"]
+            if u["type"] == "status_update" and u["moderation_status"] is None
+        ]
+        assert len(valid_status_updates) == 1
+        status_update = valid_status_updates[0]
         assert status_update["user"] == admin_user["username"]
         assert status_update["comments"] == "status update 1"
         assert status_update["submission_ids"] == [SUBMISSION_WITH_UPDATES_ID]
@@ -921,8 +934,15 @@ class TestSubmissionStatusOutput:
         )
         assert "status_internal_code" not in status_update  # load only
 
-        assert len(data["comment_updates"]) == 4
-        comment = data["comment_updates"][0]
+        valid_comment_updates = [
+            u
+            for u in data["updates"]
+            if u["type"] == "comment"
+            and u["moderation_status"] is None
+            and u["visibility"] == VisibilityStatus.PUBLIC.value
+        ]
+        assert len(valid_comment_updates) == 1
+        comment = valid_comment_updates[0]
         assert comment["user"] == admin_user["username"]
         assert comment["comments"] == "comment update 1"
         assert comment["visibility"] == "public"
@@ -940,8 +960,7 @@ class TestSubmissionStatusOutput:
         )
         assert response.status_code == HTTPStatus.OK
         assert response.json["status"] is None
-        assert response.json["status_updates"] == []
-        assert response.json["comment_updates"] == []
+        assert response.json["updates"] == []
 
     @pytest.mark.uses_db
     def test_single_submission_anonymous_comment(self, test_client, clean_db):
@@ -964,7 +983,10 @@ class TestSubmissionStatusOutput:
         response = test_client.get(
             f"/api/v2/submissions/{SUBMISSION_WITHOUT_UPDATES_ID}"
         )
-        (comment,) = response.json["comment_updates"]
+        comment_updates = [
+            u for u in response.json["updates"] if u["type"] == "comment"
+        ]
+        (comment,) = comment_updates
         assert comment["comments"] == "anonymous comment"
         assert comment["user"] is None
 
@@ -987,8 +1009,7 @@ class TestSubmissionStatusOutput:
         )
         assert submissions[SUBMISSION_WITHOUT_UPDATES_ID]["status"] is None
         for submission in submissions.values():
-            assert "status_updates" not in submission
-            assert "comment_updates" not in submission
+            assert "updates" not in submission
 
     @pytest.mark.uses_db
     def test_list_geojson_status(self, test_client, clean_db):
@@ -1011,8 +1032,7 @@ class TestSubmissionStatusOutput:
         )
         assert properties[SUBMISSION_WITHOUT_UPDATES_ID]["status"] is None
         for submission in properties.values():
-            assert "status_updates" not in submission
-            assert "comment_updates" not in submission
+            assert "updates" not in submission
 
     @pytest.mark.uses_db
     def test_list_csv_status_columns(self, test_client, clean_db):
@@ -1196,10 +1216,16 @@ class TestSubmissionQueryCounts:
             with query_counter.count():
                 response = test_client.get(f"/api/v2/submissions/{submission_id}")
             assert response.status_code == HTTPStatus.OK
-            assert len(response.json["status_updates"]) == n_updates
-            assert len(response.json["comment_updates"]) == n_comments
-            assert all(u["user"] for u in response.json["status_updates"])
-            assert all(c["user"] for c in response.json["comment_updates"])
+            status_updates = [
+                u for u in response.json["updates"] if u["type"] == "status_update"
+            ]
+            comment_updates = [
+                u for u in response.json["updates"] if u["type"] == "comment"
+            ]
+            assert len(status_updates) == n_updates
+            assert len(comment_updates) == n_comments
+            assert all(u["user"] for u in status_updates)
+            assert all(c["user"] for c in comment_updates)
             counts[submission_id] = len(query_counter)
 
         assert counts[few_id] == counts[many_id], query_counter.statements

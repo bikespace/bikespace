@@ -499,10 +499,10 @@ class TestPostSubmissionStatusUpdate:
 
         submission = test_client.get(url).json
         assert submission["status"]["internal_code"] == "reported_to_city"
-        assert [u["id"] for u in submission["status_updates"]] == [
-            response.json["submission_status_update_id"]
-        ]
-        assert submission["status_updates"][0]["user"] == admin_user["username"]
+        assert [
+            u["id"] for u in submission["updates"] if u["type"] == "status_update"
+        ] == [response.json["submission_status_update_id"]]
+        assert submission["updates"][0]["user"] == admin_user["username"]
 
 
 class TestPostSubmissionComment:

@@ -3,6 +3,7 @@ import marshmallow as ma
 from bikespace_api.statuses.statuses_models import (
     ModerationStatus,
     StatusName,
+    SubmissionUpdateType,
     VisibilityStatus,
 )
 
@@ -64,4 +65,19 @@ class SubmissionCommentSchema(SubmissionUpdateSchema):
     comments = ma.fields.String(validate=ma.validate.Length(max=5000), required=True)
     visibility = ma.fields.Enum(
         VisibilityStatus, by_value=ma.fields.String, required=True
+    )
+
+
+class SubmissionUpdateListItemSchema(SubmissionUpdateSchema):
+    """Combines fields from both SubmissionStatusUpdateSchema and SubmissionCommentSchema so that they can be shown together in one updates list."""
+
+    type = ma.fields.Enum(
+        SubmissionUpdateType,
+        by_value=ma.fields.String,
+        attribute="update_type",
+        dump_only=True,
+    )
+    status = ma.fields.Nested(BikeParkingStatusDisplaySchema, dump_only=True)
+    visibility = ma.fields.Enum(
+        VisibilityStatus, by_value=ma.fields.String, dump_only=True
     )

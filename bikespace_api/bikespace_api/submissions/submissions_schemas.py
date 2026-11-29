@@ -4,8 +4,7 @@ import marshmallow as ma
 
 from bikespace_api.statuses.statuses_schemas import (
     BikeParkingStatusDisplaySchema,
-    SubmissionCommentSchema,
-    SubmissionStatusUpdateSchema,
+    SubmissionUpdateListItemSchema,
 )
 from bikespace_api.submissions.submissions_models import IssueType, ParkingDuration
 
@@ -85,8 +84,9 @@ SubmissionCSVSchema = ma.Schema.from_dict(
 class SubmissionDetailSchema(SubmissionSchema):
     """Submission schema with full lists for linked status updates."""
 
-    status_updates = ma.fields.Nested(SubmissionStatusUpdateSchema, many=True)
-    comment_updates = ma.fields.Nested(SubmissionCommentSchema, many=True)
+    updates = ma.fields.Nested(
+        SubmissionUpdateListItemSchema, many=True, dump_only=True
+    )
 
 
 def get_changeset_fields(schema: type[ma.Schema]) -> type[ma.Schema]:
