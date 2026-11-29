@@ -29,7 +29,10 @@ class SubmissionUpdateSchema(ma.Schema):
     effective_datetime = ma.fields.AwareDateTime(format="iso", required=True)
     submitted_datetime = ma.fields.AwareDateTime(format="iso", dump_only=True)
     moderation_status = ma.fields.Enum(
-        ModerationStatus, by_value=ma.fields.String, dump_only=True
+        ModerationStatus,
+        by_value=ma.fields.String,
+        dump_only=True,
+        allow_none=True,
     )
 
 

@@ -14,6 +14,7 @@ from bikespace_api.admin.admin_models import Role, User
 from bikespace_api.admin.roles import ApplicationRoles
 from bikespace_api.statuses.statuses_models import (
     BikeParkingStatus,
+    ModerationStatus,
     StatusName,
     SubmissionComment,
     SubmissionStatusUpdate,
@@ -312,12 +313,28 @@ def seed_comment_updates(users, submissions) -> dict[str, SubmissionComment]:
         effective_datetime=datetime.now(UTC),
         visibility=VisibilityStatus.PRIVATE,
     )
-    db.session.add_all([comment_update_1, comment_update_2])
+    comment_update_3 = SubmissionComment(
+        submissions=[submissions["submission_1"]],
+        comments="comment update 3 (flagged)",
+        effective_datetime=datetime.now(UTC),
+        moderation_status=ModerationStatus.FLAGGED,
+    )
+    comment_update_4 = SubmissionComment(
+        submissions=[submissions["submission_1"]],
+        comments="comment update 4 (blocked)",
+        effective_datetime=datetime.now(UTC),
+        moderation_status=ModerationStatus.BLOCKED,
+    )
+    db.session.add_all(
+        [comment_update_1, comment_update_2, comment_update_3, comment_update_4]
+    )
     db.session.commit()
 
     return {
         "comment_update_1": comment_update_1,
         "comment_update_2": comment_update_2,
+        "comment_update_3": comment_update_3,
+        "comment_update_4": comment_update_4,
     }
 
 

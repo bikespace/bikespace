@@ -888,13 +888,18 @@ class TestSubmissionStatusOutput:
     """Tests for status, status_updates, and comment_updates in GET /api/v2/submissions and GET /api/v2/submissions/{submission_id}"""
 
     @pytest.mark.uses_db
-    def test_single_submission_with_updates(self, test_client, clean_db):
+    def test_single_submission_with_updates(
+        self, test_client, clean_db, token_auth_headers_admin
+    ):
         """
-        GIVEN a seeded submission with one status update and one comment by the admin user
+        GIVEN a seeded submission with one status update and at least one comment by the admin user
         WHEN GET '/api/v2/submissions/{submission_id}' is requested
         THEN the response includes the current status (display fields only) and full lists of status updates and comments, each with the author's username
         """
-        response = test_client.get(f"/api/v2/submissions/{SUBMISSION_WITH_UPDATES_ID}")
+        response = test_client.get(
+            f"/api/v2/submissions/{SUBMISSION_WITH_UPDATES_ID}",
+            headers=token_auth_headers_admin,
+        )
         assert response.status_code == HTTPStatus.OK
         data = response.json
 
@@ -916,7 +921,7 @@ class TestSubmissionStatusOutput:
         )
         assert "status_internal_code" not in status_update  # load only
 
-        assert len(data["comment_updates"]) == 1
+        assert len(data["comment_updates"]) == 4
         comment = data["comment_updates"][0]
         assert comment["user"] == admin_user["username"]
         assert comment["comments"] == "comment update 1"

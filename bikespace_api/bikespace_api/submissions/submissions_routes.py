@@ -17,7 +17,11 @@ from sqlalchemy_continuum import version_class
 
 from bikespace_api import db  # type: ignore
 from bikespace_api.admin.roles import USER_CAN_MODERATE
-from bikespace_api.statuses.statuses_models import SubmissionComment, VisibilityStatus
+from bikespace_api.statuses.statuses_models import (
+    ModerationStatus,
+    SubmissionComment,
+    VisibilityStatus,
+)
 from bikespace_api.submissions import submissions_blueprint
 from bikespace_api.submissions.submissions_models import IssueType, Submission
 from bikespace_api.submissions.submissions_schemas import (
@@ -247,7 +251,8 @@ class SingleSubmission(MethodView):
             .options(
                 db.selectinload(
                     Submission.comment_updates.and_(
-                        SubmissionComment.visibility == VisibilityStatus.PUBLIC
+                        SubmissionComment.visibility == VisibilityStatus.PUBLIC,
+                        SubmissionComment.moderation_status.is_(None),
                     )
                 )
             )

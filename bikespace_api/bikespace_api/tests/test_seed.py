@@ -98,7 +98,7 @@ def test_seed_datetimes_are_utc(flask_app, clean_db):
         ).all()
 
         assert len(parking_times) == 4
-        assert len(effective_datetimes) == 3
+        assert len(effective_datetimes) == 5
         for dt in [*parking_times, *effective_datetimes]:
             assert dt <= now
             assert now - dt < timedelta(minutes=5)
