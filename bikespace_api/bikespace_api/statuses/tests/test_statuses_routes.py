@@ -315,7 +315,7 @@ class TestPostSubmissionStatusUpdate:
         self, test_client, token_auth_headers_editor, status_update_payload
     ):
         """
-        GIVEN an authenticated user with only the EDITOR role
+        GIVEN an authenticated user with the EDITOR role but not the SUPERUSER role
         WHEN a valid status update is posted
         THEN the response is 201
         """

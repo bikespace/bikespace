@@ -5,7 +5,7 @@ Keep this as the source of truth for canonical test/dev submissions and users. M
 - bikespace_frontend/e2etests/constants.ts
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from flask_security.utils import hash_password
 
@@ -39,6 +39,19 @@ non_admin_user = {
     "email": "notanadmin@example.com",
     "password": "notanadmin",
     "roles": [ApplicationRoles.USER],
+}
+editor_user = {
+    "username": "editoruser",
+    "first_name": "Editor",
+    "last_name": "User",
+    "email": "editor@example.com",
+    "password": "editor",
+    "roles": [ApplicationRoles.USER, ApplicationRoles.EDITOR],
+}
+SEED_USERS = {
+    "admin_user": admin_user,
+    "non_admin_user": non_admin_user,
+    "editor_user": editor_user,
 }
 
 # BikeParkingStatus fields:
@@ -146,48 +159,36 @@ BIKEPARKING_STATUSES = [
 
 
 def seed_user_roles() -> dict[ApplicationRoles, Role]:
-    """Seed the two user roles. Requires an active app context."""
-    user_role = Role(name=ApplicationRoles.USER)
-    super_user_role = Role(name=ApplicationRoles.SUPERUSER)
-    for role in [user_role, super_user_role]:
-        if db.session.query(Role).filter_by(name=role.name).first() is None:
+    """Seed the three user roles. Requires an active app context."""
+    roles = {}
+    for role_name in (
+        ApplicationRoles.USER,
+        ApplicationRoles.EDITOR,
+        ApplicationRoles.SUPERUSER,
+    ):
+        role = db.session.query(Role).filter_by(name=role_name).first()
+        if role is None:
+            role = Role(name=role_name)
             db.session.add(role)
             db.session.commit()
-    return {
-        ApplicationRoles.USER: user_role,
-        ApplicationRoles.SUPERUSER: super_user_role,
-    }
+        roles[role_name] = role
+    return roles
 
 
 def seed_users(user_datastore) -> dict[str, User]:
-    """Seed the two users. Requires an active app context and user_datastore."""
-
-    instantiated_admin_user = user_datastore.create_user(
-        username=admin_user["username"],
-        first_name=admin_user["first_name"],
-        last_name=admin_user["last_name"],
-        email=admin_user["email"],
-        password=hash_password(admin_user["password"]),
-        roles=[
-            Role(name=role_name) for role_name in admin_user["roles"]
-        ],  # pragma: no cover
-    )
-    instantiated_non_admin_user = user_datastore.create_user(
-        username=non_admin_user["username"],
-        first_name=non_admin_user["first_name"],
-        last_name=non_admin_user["last_name"],
-        email=non_admin_user["email"],
-        password=hash_password(non_admin_user["password"]),
-        roles=[
-            Role(name=role_name) for role_name in non_admin_user["roles"]
-        ],  # pragma: no cover
-    )
+    """Seed the three users (admin, non-admin, and editor). Requires an active app context, user_datastore, and seeded roles."""
+    instantiated_users = {}
+    for key, user in SEED_USERS.items():
+        instantiated_users[key] = user_datastore.create_user(
+            username=user["username"],
+            first_name=user["first_name"],
+            last_name=user["last_name"],
+            email=user["email"],
+            password=hash_password(user["password"]),
+            roles=list(user["roles"]),
+        )
     db.session.commit()
-
-    return {
-        "admin_user": instantiated_admin_user,
-        "non_admin_user": instantiated_non_admin_user,
-    }
+    return instantiated_users
 
 
 def seed_submissions(users) -> dict[str, Submission]:
@@ -197,7 +198,7 @@ def seed_submissions(users) -> dict[str, Submission]:
         -79.3832,
         [IssueType.ABANDONDED],
         ParkingDuration.MINUTES,
-        datetime.now(),
+        datetime.now(UTC),
         "comments1",
         users["non_admin_user"].id,
     )
@@ -206,7 +207,7 @@ def seed_submissions(users) -> dict[str, Submission]:
         -79.3832,
         [IssueType.NOT_PROVIDED, IssueType.DAMAGED],
         ParkingDuration.HOURS,
-        datetime.now(),
+        datetime.now(UTC),
         "comments2",
         users["admin_user"].id,
     )
@@ -215,7 +216,7 @@ def seed_submissions(users) -> dict[str, Submission]:
         -79.3832,
         [IssueType.NOT_PROVIDED, IssueType.FULL, IssueType.ABANDONDED],
         ParkingDuration.MULTIDAY,
-        datetime.now(),
+        datetime.now(UTC),
         "comments2",
     )
     submission_4 = Submission(
@@ -223,7 +224,7 @@ def seed_submissions(users) -> dict[str, Submission]:
         -79.40,
         [IssueType.OTHER],
         ParkingDuration.MINUTES,
-        datetime.now(),
+        datetime.now(UTC),
         "Example of null submitted_datetime",
     )
     db.session.add_all([submission_1, submission_2, submission_3, submission_4])
@@ -284,7 +285,7 @@ def seed_status_updates(
         status_id=statuses["resolved"].id,
         status=statuses["resolved"],
         comments="status update 1",
-        effective_datetime=datetime.now(),
+        effective_datetime=datetime.now(UTC),
     )
     db.session.add_all([status_update_1])
     db.session.commit()
@@ -301,7 +302,7 @@ def seed_comment_updates(users, submissions) -> dict[str, SubmissionComment]:
         submissions=[submissions["submission_1"]],
         user_id=users["admin_user"].id,
         comments="comment update 1",
-        effective_datetime=datetime.now(),
+        effective_datetime=datetime.now(UTC),
     )
     db.session.add_all([comment_update_1])
     db.session.commit()
@@ -314,8 +315,8 @@ def seed_comment_updates(users, submissions) -> dict[str, SubmissionComment]:
 def seed_base_data():
     """
     Seeds the following test data:
-        - 2 canonical roles
-        - 2 test users
+        - 3 canonical roles
+        - 3 test users
         - 4 canonical submissions
         - 14 bike parking statuses
         - ? submission status updates
