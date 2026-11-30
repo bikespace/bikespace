@@ -78,15 +78,37 @@ def create_app(script_info=None):
 
     # add admin views
     from bikespace_api.admin.admin_views import AdminRolesModelView, AdminUsersModelView
-    from bikespace_api.statuses.statuses_models import BikeParkingStatus
-    from bikespace_api.statuses.statuses_views import AdminBikeParkingStatusModelView
+    from bikespace_api.statuses.statuses_models import (
+        BikeParkingStatus,
+        SubmissionComment,
+        SubmissionStatusUpdate,
+    )
+    from bikespace_api.statuses.statuses_views import (
+        AdminBikeParkingStatusModelView,
+        AdminSubmissionCommentModelView,
+        AdminSubmissionStatusUpdateModelView,
+    )
     from bikespace_api.submissions.submissions_models import Submission
     from bikespace_api.submissions.submissions_views import AdminSubmissionModelView
 
     admin.add_view(AdminRolesModelView(Role, db.session))
     admin.add_view(AdminUsersModelView(User, db.session))
     admin.add_view(AdminSubmissionModelView(Submission, db.session))
-    admin.add_view(AdminBikeParkingStatusModelView(BikeParkingStatus, db.session))
+    admin.add_view(
+        AdminBikeParkingStatusModelView(
+            BikeParkingStatus, db.session, name="Status Type"
+        )
+    )
+    admin.add_view(
+        AdminSubmissionStatusUpdateModelView(
+            SubmissionStatusUpdate, db.session, name="Status Update"
+        )
+    )
+    admin.add_view(
+        AdminSubmissionCommentModelView(
+            SubmissionComment, db.session, name="Comment Update"
+        )
+    )
 
     # set up submissions blueprint
     from bikespace_api.submissions import submissions_blueprint

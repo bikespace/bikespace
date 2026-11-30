@@ -235,6 +235,51 @@ def test_admin_bikeparkingstatus_accessible_as_superuser(logged_in_admin_client)
     assert soup.find("table")
 
 
+@pytest.mark.parametrize(
+    "page_url", ["/admin/submissionstatusupdate/", "/admin/submissioncomment/"]
+)
+def test_admin_page_submission_updates_without_logging_in(test_client, page_url):
+    """
+    GIVEN the flask application configured for testing
+    WHEN a submission update admin page is requested (GET) without logging in
+    THEN check that the response is a redirection to the login page
+    """
+    response = test_client.get(page_url, follow_redirects=True)
+    soup = BeautifulSoup(response.data, "html.parser")
+
+    default_login_page_redirect(response, soup)
+
+
+@pytest.mark.uses_db
+@pytest.mark.parametrize("view", ["submissionstatusupdate", "submissioncomment"])
+def test_admin_submission_update_views_accessible_as_superuser(
+    logged_in_admin_client, view
+):
+    """
+    GIVEN a logged-in superuser
+    WHEN the list, create form and ajax lookup endpoints for a submission update view are requested
+    THEN each responds successfully
+    """
+    list_response = logged_in_admin_client.get(f"/admin/{view}/")
+    assert list_response.status_code == 200
+    assert BeautifulSoup(list_response.data, "html.parser").find("table")
+
+    form_response = logged_in_admin_client.get(f"/admin/{view}/new/")
+    assert form_response.status_code == 200
+    assert BeautifulSoup(form_response.data, "html.parser").find("form")
+
+    # seeded record, exercising pre-populated ajax and datetime fields
+    edit_response = logged_in_admin_client.get(f"/admin/{view}/edit/?id=1")
+    assert edit_response.status_code == 200
+    assert BeautifulSoup(edit_response.data, "html.parser").find("form")
+
+    for name in ("submissions", "user"):
+        lookup_response = logged_in_admin_client.get(
+            f"/admin/{view}/ajax/lookup/?name={name}&query=1"
+        )
+        assert lookup_response.status_code == 200
+
+
 @pytest.mark.uses_db
 def test_admin_roles_accessible_as_superuser(logged_in_admin_client):
     """
@@ -343,6 +388,8 @@ def test_allowed_pages_for_regular_users(test_client, clean_db):
         ("/admin/user/", 403),
         ("/admin/submission/", 403),
         ("/admin/bikeparkingstatus/", 403),
+        ("/admin/submissionstatusupdate/", 403),
+        ("/admin/submissioncomment/", 403),
     ]
 
     for page_url, expected_response in pages_and_expected_responses:

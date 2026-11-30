@@ -89,6 +89,9 @@ class BikeParkingStatus(db.Model):
         self.created_at = datetime.now(UTC)
         self.updated_at = datetime.now(UTC)
 
+    def __str__(self):
+        return self.internal_code
+
 
 class SubmissionUpdate:
     """Shared base model for SubmissionComment and SubmissionStatusUpdate"""
