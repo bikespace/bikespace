@@ -54,7 +54,7 @@ def get_submissions_or_404(submission_ids: list[int]) -> list[Submission]:
 # TODO change the endpoint and possibly some of the model/schema namings to just "statuses"
 
 
-@statuses_blueprint.route("/bikeparking-statuses")
+@statuses_blueprint.route("/status-types")
 class BikeParkingStatuses(MethodView):
     """Bike parking issue status types"""
 
@@ -90,7 +90,7 @@ def post_submission_status_update(new_data):
     """
     Create a new status update for one or more submissions.
 
-    Authentication is required. The current list of status options as specified by `status_internal_code` can be found by querying `/api/v2/submissions/bikeparking-statuses`.
+    Authentication is required. The current list of status options as specified by `status_internal_code` can be found by querying `/api/v2/submissions/status-types`.
     """
     profanity.load_censor_words()
     censored_comments = (
