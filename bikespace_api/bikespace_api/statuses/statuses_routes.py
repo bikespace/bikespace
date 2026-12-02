@@ -74,9 +74,6 @@ class SubmissionStatusUpdateCreateConfirmationSchema(ma.Schema):
     submission_ids = ma.fields.List(ma.fields.Integer)
 
 
-# TODO implement GET and PATCH routes
-
-
 @statuses_blueprint.route("/status-updates", methods=["POST"])
 @statuses_blueprint.arguments(SubmissionStatusUpdateSchema)
 @statuses_blueprint.response(
@@ -145,9 +142,6 @@ class SubmissionCommentCreateConfirmationSchema(ma.Schema):
     status = ma.fields.Constant("created")
     submission_comment_id = ma.fields.Integer()
     submission_ids = ma.fields.List(ma.fields.Integer)
-
-
-# TODO implement GET and PATCH routes
 
 
 @statuses_blueprint.route("/comments", methods=["POST"])

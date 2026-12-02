@@ -206,7 +206,6 @@ Submission.status_updates_public_count = so.column_property(
     .scalar_subquery()
 )
 
-# TODO should comments not be allowed to be future-dated?
 Submission.comment_updates_public_count = so.column_property(
     sa.select(sa.func.count())
     .select_from(CommentUpdateToSubmission)
