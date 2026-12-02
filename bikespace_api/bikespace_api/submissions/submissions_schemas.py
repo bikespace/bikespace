@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 
 import marshmallow as ma
@@ -7,6 +8,12 @@ from bikespace_api.statuses.statuses_schemas import (
     SubmissionUpdateListItemSchema,
 )
 from bikespace_api.submissions.submissions_models import IssueType, ParkingDuration
+
+
+def not_in_future(value: datetime, *, sync_buffer=1):
+    now = datetime.now(UTC) + timedelta(seconds=sync_buffer)
+    if value > now:
+        raise ma.ValidationError("Datetime cannot be in the future.")
 
 
 class OperationType(Enum):
@@ -32,7 +39,9 @@ class SubmissionSchema(ma.Schema):
         validate=ma.validate.Length(max=len(IssueType)),
     )
     parking_duration = ma.fields.Enum(ParkingDuration, by_value=ma.fields.String)
-    parking_time = ma.fields.AwareDateTime(format="iso", required=True)
+    parking_time = ma.fields.AwareDateTime(
+        format="iso", required=True, validate=not_in_future
+    )
     comments = ma.fields.String(validate=ma.validate.Length(max=5000))
     submitted_datetime = ma.fields.AwareDateTime(
         format="iso", dump_only=True, allow_none=True

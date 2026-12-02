@@ -113,6 +113,13 @@ class SubmissionUpdate:
         nullable=True,
     )
 
+    __table_args__ = (
+        sa.CheckConstraint(
+            "effective_datetime <= clock_timestamp() + interval '1 minute'",
+            name="no_future_effective_datetimes",
+        ),
+    )
+
 
 StatusUpdateToSubmission = sa.Table(
     "status_update_submission",

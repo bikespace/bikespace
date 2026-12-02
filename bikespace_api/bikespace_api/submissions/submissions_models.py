@@ -88,6 +88,13 @@ class Submission(db.Model):
         .scalar_subquery()
     )
 
+    __table_args__ = (
+        sa.CheckConstraint(
+            "parking_time <= clock_timestamp() + interval '1 minute'",
+            name="no_future_parking_times",
+        ),
+    )
+
     # __init__ params need to have a default value for revert from deleted state to work with sqlalchemy_continuum
     def __init__(
         self,

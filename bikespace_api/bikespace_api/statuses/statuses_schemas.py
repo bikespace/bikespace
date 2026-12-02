@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 import marshmallow as ma
 
 from bikespace_api.statuses.statuses_models import (
@@ -6,6 +8,12 @@ from bikespace_api.statuses.statuses_models import (
     SubmissionUpdateType,
     VisibilityStatus,
 )
+
+
+def not_in_future(value: datetime, *, sync_buffer=1):
+    now = datetime.now(UTC) + timedelta(seconds=sync_buffer)
+    if value > now:
+        raise ma.ValidationError("Datetime cannot be in the future.")
 
 
 class UserSchema(ma.Schema):
@@ -27,7 +35,9 @@ class SubmissionUpdateSchema(ma.Schema):
         required=True,
         validate=ma.validate.Length(min=1),
     )
-    effective_datetime = ma.fields.AwareDateTime(format="iso", required=True)
+    effective_datetime = ma.fields.AwareDateTime(
+        format="iso", required=True, validate=not_in_future
+    )
     submitted_datetime = ma.fields.AwareDateTime(format="iso", dump_only=True)
     moderation_status = ma.fields.Enum(
         ModerationStatus,
