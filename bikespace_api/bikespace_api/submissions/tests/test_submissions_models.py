@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 from bikespace_api.admin.admin_models import User
 from bikespace_api.seed import admin_user
 from bikespace_api.statuses.statuses_models import (
@@ -78,14 +79,17 @@ RECENT_PAST = NOW - timedelta(days=1)
 FUTURE = NOW + timedelta(days=1)
 
 
-def _make_submission(comments: str = "current status test") -> int:
+def _make_submission(
+    comments: str = "current status test",
+    parking_time: datetime = NOW,
+) -> int:
     """Create a submission with no status updates and return its id. Requires an active app context."""
     submission = Submission(
         43.65,
         -79.38,
         [IssueType.FULL],
         ParkingDuration.MINUTES,
-        NOW,
+        parking_time,
         comments,
     )
     db.session.add(submission)
@@ -149,34 +153,17 @@ class TestSubmissionCurrentStatus:
             assert submission.current_status_update.id == latest_id
             assert submission.status.internal_code == "resolved"
 
-    def test_future_update_ignored(self, flask_app, clean_db):
+    def test_future_dated_parking_time_rejected_constraint(self, flask_app, clean_db):
         """
-        GIVEN a submission with a past status update and a newer future-dated status update
-        WHEN the submission's current status is loaded
-        THEN the future-dated update is ignored and the past update is used
+        GIVEN a submission create attempt with a future-dated parking_time
+        WHEN the submission is initialized
+        THEN an IntegrityError and the CheckConstraint name is thrown
         """
-        with flask_app.app_context():
-            submission_id = _make_submission()
-            past_id = _add_status_update([submission_id], "new_report", PAST)
-            _add_status_update([submission_id], "resolved", FUTURE)
-
-            submission = _load_submission(submission_id)
-            assert submission.current_status_update.id == past_id
-            assert submission.status.internal_code == "new_report"
-
-    def test_only_future_updates(self, flask_app, clean_db):
-        """
-        GIVEN a submission whose only status update is future-dated
-        WHEN the submission's current status is loaded
-        THEN there is no current status
-        """
-        with flask_app.app_context():
-            submission_id = _make_submission()
-            _add_status_update([submission_id], "resolved", FUTURE)
-
-            submission = _load_submission(submission_id)
-            assert submission.current_status_update is None
-            assert submission.status is None
+        with (
+            flask_app.app_context(),
+            pytest.raises(IntegrityError, match=r".*no_future_parking_times.*"),
+        ):
+            _make_submission(parking_time=FUTURE)
 
     @pytest.mark.parametrize("moderation_status", list(ModerationStatus))
     def test_moderated_update_ignored(self, flask_app, clean_db, moderation_status):

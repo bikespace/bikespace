@@ -1,6 +1,7 @@
 import csv
 import json
-from datetime import datetime, timedelta, timezone
+import re
+from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from io import StringIO
 from unittest.mock import patch
@@ -143,7 +144,7 @@ class TestPostSubmission:
         """
         with flask_app.app_context():
             response = test_client.post("/api/v2/submissions", json=dummy_submission)
-            current_datetime = datetime.now(timezone.utc)
+            current_datetime = datetime.now(UTC)
             # submission_id property from post-submit response used here for testing but is also used by frontend to display post-submission link to dashboard
             new_submission = Submission.query.filter_by(
                 id=response.json["submission_id"]
@@ -186,7 +187,7 @@ class TestPostSubmission:
                 json=dummy_submission,
                 headers=token_auth_headers_admin,
             )
-            current_datetime = datetime.now(timezone.utc)
+            current_datetime = datetime.now(UTC)
             # submission_id property from post-submit response used here for testing but is also used by frontend to display post-submission link to dashboard
             new_submission = Submission.query.filter_by(
                 id=response.json["submission_id"]
@@ -229,6 +230,30 @@ class TestPostSubmission:
 
         assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
         assert json.loads(response.get_data())["status"] == "Internal Server Error"
+
+    @pytest.mark.uses_db
+    def test_future_dated_parking_time_rejected_api(
+        self, flask_app, test_client, dummy_submission, clean_db
+    ):
+        """
+        GIVEN a Flask application configured for testing
+        WHEN a new submission is posted with a parking_time in the future
+        THEN a 422 Unprocessable Entity response is received with a descriptive error message
+        """
+        dummy_submission["parking_time"] = (
+            datetime.now(UTC) + timedelta(days=1)
+        ).isoformat()
+        with flask_app.app_context():
+            response = test_client.post("/api/v2/submissions", json=dummy_submission)
+
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+        assert json.loads(response.get_data())["status"] == "Unprocessable Entity"
+        assert json.loads(response.get_data())["errors"]["json"]["parking_time"]
+        assert re.search(
+            r"datetime cannot be in the future",
+            " ".join(json.loads(response.get_data())["errors"]["json"]["parking_time"]),
+            flags=re.IGNORECASE,
+        )
 
 
 class TestGetSubmissionWithID:
@@ -1238,7 +1263,7 @@ def _add_submissions_with_updates(
             BikeParkingStatus.internal_code.in_(["new_report", "resolved"])
         )
     ).all()
-    past = datetime.now(timezone.utc) - timedelta(days=1)
+    past = datetime.now(UTC) - timedelta(days=1)
     submissions = []
     for i in range(n):
         user = users[i % len(users)]

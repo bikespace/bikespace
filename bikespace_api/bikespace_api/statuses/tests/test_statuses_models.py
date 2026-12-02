@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
+from datetime import datetime, UTC, timedelta
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 from bikespace_api.admin.admin_models import User
 from bikespace_api.seed import admin_user
 from bikespace_api.statuses.statuses_models import (
@@ -39,7 +40,7 @@ def _make_submissions(n: int) -> list[Submission]:
             -79.38,
             [IssueType.FULL],
             ParkingDuration.MINUTES,
-            datetime.now(timezone.utc),
+            datetime.now(UTC),
             f"status model test {i}",
         )
         for i in range(n)
@@ -65,13 +66,13 @@ def test_new_bikeparking_status_defaults():
     WHEN a new status is created with only required fields
     THEN hide_by_default is False and timestamps are set to approximately now
     """
-    before = datetime.now(timezone.utc)
+    before = datetime.now(UTC)
     status = BikeParkingStatus(
         code=StatusName.ACTION_REQUIRED,
         internal_code="new_report",
         description="Issue has been reported but no action taken yet",
     )
-    after = datetime.now(timezone.utc)
+    after = datetime.now(UTC)
 
     assert status.code == StatusName.ACTION_REQUIRED
     assert status.internal_code == "new_report"
@@ -136,7 +137,7 @@ class TestSubmissionUpdateModels:
         """
         with flask_app.app_context():
             (submission,) = _make_submissions(1)
-            before = datetime.now(timezone.utc)
+            before = datetime.now(UTC)
             update = SubmissionStatusUpdate(
                 submissions=[submission],
                 user_id=_get_admin().id,
@@ -144,7 +145,7 @@ class TestSubmissionUpdateModels:
             )
             db.session.add(update)
             db.session.commit()
-            after = datetime.now(timezone.utc)
+            after = datetime.now(UTC)
 
             assert before <= update.effective_datetime <= after
             assert before <= update.submitted_datetime <= after
@@ -159,13 +160,13 @@ class TestSubmissionUpdateModels:
         """
         with flask_app.app_context():
             (submission,) = _make_submissions(1)
-            before = datetime.now(timezone.utc)
+            before = datetime.now(UTC)
             comment = SubmissionComment(
                 submissions=[submission], comments="default test"
             )
             db.session.add(comment)
             db.session.commit()
-            after = datetime.now(timezone.utc)
+            after = datetime.now(UTC)
 
             assert before <= comment.effective_datetime <= after
             assert before <= comment.submitted_datetime <= after
@@ -257,3 +258,44 @@ class TestSubmissionUpdateModels:
             assert submission.status_updates == [update]
             assert submission.comment_updates == [comment]
             assert update.status.status_updates[-1] is update
+
+    def test_future_effective_datetime_rejected_status_update(
+        self, flask_app, clean_db
+    ):
+        """
+        GIVEN a SubmissionStatusUpdate created with an effective_datetime in the future
+        WHEN it is saved to the database
+        THEN an IntegrityError and the CheckConstraint name is thrown
+        """
+        with (
+            flask_app.app_context(),
+            pytest.raises(IntegrityError, match=r".*no_future_effective_datetimes.*"),
+        ):
+            (submission,) = _make_submissions(1)
+            update = SubmissionStatusUpdate(
+                submissions=[submission],
+                effective_datetime=datetime.now(UTC) + timedelta(days=1),
+                user_id=_get_admin().id,
+                status=_get_status("new_report"),
+            )
+            db.session.add(update)
+            db.session.commit()
+
+    def test_future_effective_datetime_rejected_comment(self, flask_app, clean_db):
+        """
+        GIVEN a SubmissionComment created with an effective_datetime in the future
+        WHEN it is saved to the database
+        THEN an IntegrityError and the CheckConstraint name is thrown
+        """
+        with (
+            flask_app.app_context(),
+            pytest.raises(IntegrityError, match=r".*no_future_effective_datetimes.*"),
+        ):
+            (submission,) = _make_submissions(1)
+            comment = SubmissionComment(
+                submissions=[submission],
+                comments="default test",
+                effective_datetime=datetime.now(UTC) + timedelta(days=1),
+            )
+            db.session.add(comment)
+            db.session.commit()

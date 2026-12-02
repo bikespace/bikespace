@@ -118,7 +118,7 @@ class Submission(db.Model):
     @property
     def status(self):
         """
-        The current status of the Submission, i.e. the BikeParkingStatus from the most recent SubmissionStatusUpdate, excluding any status updates in the future or that have been flagged for moderation.
+        The current status of the Submission, i.e. the BikeParkingStatus from the most recent SubmissionStatusUpdate, excluding any status updates that have been flagged for moderation.
         """
         return self.current_status_update.status if self.current_status_update else None
 
@@ -176,7 +176,6 @@ _ranked = (
         StatusUpdateToSubmission.c.status_update_id == SubmissionStatusUpdate.id,
     )
     .where(
-        SubmissionStatusUpdate.effective_datetime <= sa.func.now(),
         SubmissionStatusUpdate.moderation_status.is_(None),
     )
     .subquery()
@@ -201,7 +200,6 @@ Submission.status_updates_public_count = so.column_property(
     )
     .where(
         StatusUpdateToSubmission.c.submission_id == Submission.id,
-        SubmissionStatusUpdate.effective_datetime <= sa.func.now(),
         SubmissionStatusUpdate.moderation_status.is_(None),
     )
     .correlate_except(StatusUpdateToSubmission, SubmissionStatusUpdate)
@@ -218,7 +216,7 @@ Submission.comment_updates_public_count = so.column_property(
     )
     .where(
         CommentUpdateToSubmission.c.submission_id == Submission.id,
-        SubmissionComment.visibility != VisibilityStatus.PRIVATE,
+        SubmissionComment.visibility == VisibilityStatus.PUBLIC,
         SubmissionComment.moderation_status.is_(None),
     )
     .correlate_except(CommentUpdateToSubmission, SubmissionComment)

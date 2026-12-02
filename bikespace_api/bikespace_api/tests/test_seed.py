@@ -86,7 +86,7 @@ def test_seed_datetimes_are_utc(flask_app, clean_db):
     """
     GIVEN the seeded submissions, status updates, and comments
     WHEN their datetimes are loaded from the database
-    THEN they match the database's current time rather than being offset by the machine's local UTC offset (e.g. a naive local datetime would be stored hours early or, east of UTC, in the future, leaving the seeded status update not yet in effect)
+    THEN they match the database's current time rather than being offset by the machine's local UTC offset (e.g. a naive local datetime would be stored hours early or, east of UTC, in the future)
     """
     with flask_app.app_context():
         now = db.session.scalar(db.select(db.func.now()))

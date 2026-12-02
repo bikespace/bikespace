@@ -1,3 +1,6 @@
+import json
+import re
+from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from unittest.mock import patch
 
@@ -504,6 +507,37 @@ class TestPostSubmissionStatusUpdate:
         ] == [response.json["submission_status_update_id"]]
         assert submission["updates"][0]["user"] == admin_user["username"]
 
+    @pytest.mark.uses_db
+    def test_post_status_update_future_effective_datetime(
+        self, test_client, token_auth_headers_admin, status_update_payload
+    ):
+        """
+        GIVEN a submission with no status
+        WHEN a future-dated (invalid) status update is posted for it
+        THEN a 422 Unprocessable Entity response is received with a descriptive error message
+        """
+        url = f"/api/v2/submissions/{UNUPDATED_SUBMISSION_ID}"
+        assert test_client.get(url).json["status"] is None
+        status_update_payload["effective_datetime"] = (
+            datetime.now(UTC) + timedelta(days=1)
+        ).isoformat()
+
+        response = test_client.post(
+            STATUS_UPDATES_URL,
+            json=status_update_payload,
+            headers=token_auth_headers_admin,
+        )
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+        assert json.loads(response.get_data())["status"] == "Unprocessable Entity"
+        assert json.loads(response.get_data())["errors"]["json"]["effective_datetime"]
+        assert re.search(
+            r"datetime cannot be in the future",
+            " ".join(
+                json.loads(response.get_data())["errors"]["json"]["effective_datetime"]
+            ),
+            flags=re.IGNORECASE,
+        )
+
 
 class TestPostSubmissionComment:
     """Tests for POST /api/v2/submissions/comments"""
@@ -659,3 +693,28 @@ class TestPostSubmissionComment:
             response = test_client.post(COMMENTS_URL, json=comment_payload)
         assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
         assert response.json["status"] == "Internal Server Error"
+
+    @pytest.mark.uses_db
+    def test_post_comment_future_effective_datetime(
+        self, flask_app, test_client, clean_db, comment_payload
+    ):
+        """
+        GIVEN a comment update with an (invalid) effective_datetime in the future
+        WHEN the comment is posted
+        THEN a 422 Unprocessable Entity response is received with a descriptive error message
+        """
+        comment_payload["effective_datetime"] = (
+            datetime.now(UTC) + timedelta(days=1)
+        ).isoformat()
+        response = test_client.post(COMMENTS_URL, json=comment_payload)
+
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+        assert json.loads(response.get_data())["status"] == "Unprocessable Entity"
+        assert json.loads(response.get_data())["errors"]["json"]["effective_datetime"]
+        assert re.search(
+            r"datetime cannot be in the future",
+            " ".join(
+                json.loads(response.get_data())["errors"]["json"]["effective_datetime"]
+            ),
+            flags=re.IGNORECASE,
+        )
