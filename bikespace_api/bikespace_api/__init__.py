@@ -111,9 +111,11 @@ def create_app(script_info=None):
     )
 
     # set up submissions blueprint
+    from bikespace_api.statuses import statuses_blueprint
     from bikespace_api.submissions import submissions_blueprint
 
     api.register_blueprint(submissions_blueprint, url_prefix="/api/v2/")
+    api.register_blueprint(statuses_blueprint, url_prefix="/api/v2/submissions/")
 
     # set up route index redirect
     @app.route("/")
