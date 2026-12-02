@@ -46,6 +46,7 @@ class SubmissionSchema(ma.Schema):
         dump_default=None,
         dump_only=True,
     )
+    public_update_count = ma.fields.Integer(dump_only=True)
 
 
 class SubmissionSchemaNoGeometry(SubmissionSchema):

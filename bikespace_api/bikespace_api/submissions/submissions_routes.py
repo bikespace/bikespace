@@ -36,9 +36,6 @@ from bikespace_api.submissions.submissions_schemas import (
 DEFAULT_OFFSET_LIMIT = 100
 
 
-# TODO there probably needs to be a way to show some kind of summary stat for number of public updates. If so, it should also account for the filtering by visibility and moderation status.
-
-
 class SubmissionQueryArgsSchema(ma.Schema):
     limit = ma.fields.Integer()
     offset = ma.fields.Integer()

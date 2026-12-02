@@ -11,7 +11,9 @@ from bikespace_api import db  # type: ignore
 from bikespace_api.statuses.statuses_models import (
     CommentUpdateToSubmission,
     StatusUpdateToSubmission,
+    SubmissionComment,
     SubmissionStatusUpdate,
+    VisibilityStatus,
 )
 
 
@@ -114,6 +116,15 @@ class Submission(db.Model):
         return self.current_status_update.status if self.current_status_update else None
 
     @property
+    def public_update_count(self):
+        """
+        Returns the count of linked:
+        - SubmissionStatusUpdate that are not in the future and not moderation-flagged
+        - SubmissionComment that are not private and not moderation-flagged
+        """
+        return self.status_updates_public_count + self.comment_updates_public_count
+
+    @property
     def version_history_url(self):
         return url_for(
             "submissions.get_submission_history_with_id",
@@ -171,4 +182,38 @@ Submission.current_status_update = so.relationship(
     viewonly=True,
     uselist=False,
     lazy="selectin",
+)
+
+# TODO add tests for the new property and query count
+Submission.status_updates_public_count = so.column_property(
+    sa.select(sa.func.count())
+    .select_from(StatusUpdateToSubmission)
+    .join(
+        SubmissionStatusUpdate,
+        StatusUpdateToSubmission.c.status_update_id == SubmissionStatusUpdate.id,
+    )
+    .where(
+        StatusUpdateToSubmission.c.submission_id == Submission.id,
+        SubmissionStatusUpdate.effective_datetime <= sa.func.now(),
+        SubmissionStatusUpdate.moderation_status.is_(None),
+    )
+    .correlate_except(StatusUpdateToSubmission, SubmissionStatusUpdate)
+    .scalar_subquery()
+)
+
+# TODO should comments not be allowed to be future-dated?
+Submission.comment_updates_public_count = so.column_property(
+    sa.select(sa.func.count())
+    .select_from(CommentUpdateToSubmission)
+    .join(
+        SubmissionComment,
+        CommentUpdateToSubmission.c.comment_update_id == SubmissionComment.id,
+    )
+    .where(
+        CommentUpdateToSubmission.c.submission_id == Submission.id,
+        SubmissionComment.visibility != VisibilityStatus.PRIVATE,
+        SubmissionComment.moderation_status.is_(None),
+    )
+    .correlate_except(CommentUpdateToSubmission, SubmissionComment)
+    .scalar_subquery()
 )
