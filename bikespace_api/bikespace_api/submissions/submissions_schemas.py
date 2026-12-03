@@ -31,6 +31,7 @@ class UserSchema(ma.Schema):
 
 class SubmissionSchema(ma.Schema):
     id = ma.fields.Integer(dump_only=True)
+
     latitude = ma.fields.Float(required=True)
     longitude = ma.fields.Float(required=True)
     issues = ma.fields.List(
@@ -43,12 +44,8 @@ class SubmissionSchema(ma.Schema):
         format="iso", required=True, validate=not_in_future
     )
     comments = ma.fields.String(validate=ma.validate.Length(max=5000))
-    submitted_datetime = ma.fields.AwareDateTime(
-        format="iso", dump_only=True, allow_none=True
-    )
-    version = ma.fields.Integer(dump_only=True, validate=ma.validate.Range(min=1))
-    version_history_url = ma.fields.Url(dump_only=True)
     user = ma.fields.Pluck(UserSchema, "username", dump_only=True)
+
     status = ma.fields.Nested(
         BikeParkingStatusDisplaySchema,
         allow_none=True,
@@ -56,6 +53,11 @@ class SubmissionSchema(ma.Schema):
         dump_only=True,
     )
     public_update_count = ma.fields.Integer(dump_only=True)
+    submitted_datetime = ma.fields.AwareDateTime(
+        format="iso", dump_only=True, allow_none=True
+    )
+    version = ma.fields.Integer(dump_only=True, validate=ma.validate.Range(min=1))
+    version_history_url = ma.fields.Url(dump_only=True)
 
 
 class SubmissionSchemaNoGeometry(SubmissionSchema):

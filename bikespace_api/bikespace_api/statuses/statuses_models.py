@@ -46,6 +46,7 @@ class BikeParkingStatus(db.Model):
     __versioned__ = {}
 
     id: so.Mapped[int] = so.mapped_column(primary_key=True, autoincrement=True)
+
     code: so.Mapped[StatusName] = so.mapped_column(
         sa.Enum(StatusName, create_constraint=False, native_enum=False),
         nullable=False,
@@ -58,6 +59,10 @@ class BikeParkingStatus(db.Model):
     hide_by_default: so.Mapped[bool] = so.mapped_column(
         sa.Boolean, nullable=False, default=False
     )
+
+    status_updates: so.Mapped[list["SubmissionStatusUpdate"]] = so.relationship(
+        back_populates="status"
+    )
     created_at: so.Mapped[datetime] = so.mapped_column(
         sa.DateTime(timezone=True),
         nullable=False,
@@ -68,9 +73,6 @@ class BikeParkingStatus(db.Model):
         nullable=False,
         default=lambda: datetime.now(UTC),  # pragma: no cover
         onupdate=lambda: datetime.now(UTC),  # pragma: no cover
-    )
-    status_updates: so.Mapped[list["SubmissionStatusUpdate"]] = so.relationship(
-        back_populates="status"
     )
 
     def __init__(
@@ -97,6 +99,7 @@ class SubmissionUpdate:
     """Shared base model for SubmissionComment and SubmissionStatusUpdate"""
 
     id: so.Mapped[int] = so.mapped_column(primary_key=True, autoincrement=True)
+
     comments: so.Mapped[str | None] = so.mapped_column(
         sa.Text,
         default=None,
@@ -105,12 +108,13 @@ class SubmissionUpdate:
     effective_datetime: so.Mapped[datetime] = so.mapped_column(
         sa.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
     )
-    submitted_datetime: so.Mapped[datetime] = so.mapped_column(
-        sa.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
-    )
     moderation_status: so.Mapped[ModerationStatus | None] = so.mapped_column(
         sa.Enum(ModerationStatus, create_constraint=False, native_enum=False),
         nullable=True,
+    )
+
+    submitted_datetime: so.Mapped[datetime] = so.mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
     )
 
     __table_args__ = (

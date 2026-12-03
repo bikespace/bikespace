@@ -67,8 +67,8 @@ class AdminSubmissionStatusUpdateModelView(_ModeratorModelView):
         "user",
         "comments",
         "effective_datetime",
-        "submitted_datetime",
         "moderation_status",
+        "submitted_datetime",
     ]
     column_default_sort = ("effective_datetime", True)
     column_filters = ["moderation_status", "status", "effective_datetime"]
@@ -78,8 +78,8 @@ class AdminSubmissionStatusUpdateModelView(_ModeratorModelView):
         "user",
         "comments",
         "effective_datetime",
-        "submitted_datetime",
         "moderation_status",
+        "submitted_datetime",
     ]
     form_overrides = _submission_update_form_overrides
     form_ajax_refs = _submission_update_ajax_refs
@@ -94,8 +94,8 @@ class AdminSubmissionCommentModelView(_ModeratorModelView):
         "comments",
         "visibility",
         "effective_datetime",
-        "submitted_datetime",
         "moderation_status",
+        "submitted_datetime",
     ]
     column_default_sort = ("effective_datetime", True)
     column_filters = ["moderation_status", "visibility", "effective_datetime"]
@@ -105,8 +105,8 @@ class AdminSubmissionCommentModelView(_ModeratorModelView):
         "comments",
         "visibility",
         "effective_datetime",
-        "submitted_datetime",
         "moderation_status",
+        "submitted_datetime",
     ]
     form_overrides = _submission_update_form_overrides
     form_ajax_refs = _submission_update_ajax_refs

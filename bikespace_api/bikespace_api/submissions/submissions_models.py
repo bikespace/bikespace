@@ -47,6 +47,7 @@ class Submission(db.Model):
     __versioned__ = {}  # generate version history log with sqlalchemy-continuum
 
     id: so.Mapped[int] = so.mapped_column(primary_key=True, autoincrement=True)
+
     latitude: so.Mapped[float] = so.mapped_column(nullable=False)
     longitude: so.Mapped[float] = so.mapped_column(nullable=False)
     issues: so.Mapped[list[IssueType]] = so.mapped_column(
@@ -65,20 +66,21 @@ class Submission(db.Model):
         default=None,
         nullable=True,
     )
-    submitted_datetime: so.Mapped[datetime] = so.mapped_column(
-        sa.DateTime(timezone=True), nullable=True
-    )
     user_id: so.Mapped[int | None] = so.mapped_column(
         sa.ForeignKey("user.id"), index=True
     )
     user: so.Mapped[Optional["User"]] = so.relationship(
         back_populates="submissions", lazy="joined"
     )
+
     status_updates: so.Mapped[list["SubmissionStatusUpdate"]] = so.relationship(
         secondary=StatusUpdateToSubmission, back_populates="submissions"
     )
     comment_updates: so.Mapped[list["SubmissionComment"]] = so.relationship(
         secondary=CommentUpdateToSubmission, back_populates="submissions"
+    )
+    submitted_datetime: so.Mapped[datetime] = so.mapped_column(
+        sa.DateTime(timezone=True), nullable=True
     )
     version: so.Mapped[int] = so.column_property(
         sa.select(sa.func.count())

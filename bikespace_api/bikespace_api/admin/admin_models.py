@@ -16,10 +16,12 @@ roles_users = db.Table(
 
 class Role(db.Model, RoleMixin):
     id: so.Mapped[int] = so.mapped_column(primary_key=True)
+
     name: so.Mapped[str] = so.mapped_column(sa.String(80), unique=True)
     description: so.Mapped[Optional[str]] = so.mapped_column(
         sa.String(255), nullable=True
     )
+
     users: so.Mapped[list["User"]] = so.relationship(
         "User", secondary=roles_users, back_populates="roles"
     )
@@ -32,6 +34,7 @@ class User(db.Model, UserMixin):
     """The confirmed_at value indicates when the user confirmed their email."""
 
     id: so.Mapped[int] = so.mapped_column(primary_key=True)
+
     # flask-security only allows usernames with unicode letters and numbers
     username: so.Mapped[str] = so.mapped_column(sa.String(255), unique=True)
     first_name: so.Mapped[Optional[str]] = so.mapped_column(
@@ -49,6 +52,7 @@ class User(db.Model, UserMixin):
     roles: so.Mapped[list["Role"]] = so.relationship(
         "Role", secondary=roles_users, back_populates="users"
     )
+
     submissions: so.Mapped[list["Submission"]] = so.relationship(back_populates="user")
     submission_status_updates: so.Mapped[list["SubmissionStatusUpdate"]] = (
         so.relationship(back_populates="user")

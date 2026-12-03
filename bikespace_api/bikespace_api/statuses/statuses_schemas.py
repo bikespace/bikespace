@@ -25,8 +25,9 @@ class UserSchema(ma.Schema):
 
 class SubmissionUpdateSchema(ma.Schema):
     id = ma.fields.Integer(dump_only=True)
-    user = ma.fields.Pluck(UserSchema, "username", dump_only=True)
+
     comments = ma.fields.String(validate=ma.validate.Length(max=5000))
+    user = ma.fields.Pluck(UserSchema, "username", dump_only=True)
     # Pluck doesn't work cleanly for submission_ids
     # since SubmissionSchema.id is dump-only
     # and the load format would be more complex like [{id: 1}, {id: 2}]
@@ -38,7 +39,6 @@ class SubmissionUpdateSchema(ma.Schema):
     effective_datetime = ma.fields.AwareDateTime(
         format="iso", required=True, validate=not_in_future
     )
-    submitted_datetime = ma.fields.AwareDateTime(format="iso", dump_only=True)
     moderation_status = ma.fields.Enum(
         ModerationStatus,
         by_value=ma.fields.String,
@@ -46,14 +46,18 @@ class SubmissionUpdateSchema(ma.Schema):
         allow_none=True,
     )
 
+    submitted_datetime = ma.fields.AwareDateTime(format="iso", dump_only=True)
+
 
 class BikeParkingStatusSchema(ma.Schema):
     id = ma.fields.Integer(dump_only=True)
+
     code = ma.fields.Enum(StatusName, by_value=ma.fields.String)
     label = ma.fields.String()
     internal_code = ma.fields.String()
     description = ma.fields.String()
     hide_by_default = ma.fields.Boolean()
+
     created_at = ma.fields.AwareDateTime(format="iso", dump_only=True)
     updated_at = ma.fields.AwareDateTime(format="iso", dump_only=True)
 
