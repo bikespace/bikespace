@@ -56,6 +56,19 @@ class TestGetSubmissions:
         assert isinstance(response.json["pagination"], dict)
         assert isinstance(response.json["submissions"], list)
 
+        # check some specific properties from the seed data
+        # to ensure they're properly represented in the list response
+        seeded_submissions = {
+            s["id"]: s for s in response.json["submissions"] if s["id"] <= 5
+        }
+        assert seeded_submissions[1]["version"] == 1
+        assert seeded_submissions[1]["status"]["internal_code"] == "resolved"
+        assert seeded_submissions[1]["public_update_count"] == 2
+        assert seeded_submissions[2]["version"] == 1
+        assert seeded_submissions[2]["status"] is None
+        assert seeded_submissions[2]["public_update_count"] == 0
+        assert seeded_submissions[4]["version"] == 2
+
     def test_get_submissions_accept_json(self, test_client):
         """
         GIVEN a Flask application configured for testing
@@ -328,6 +341,7 @@ class TestGetSubmissionWithID:
         updates = response.json["updates"]
         assert all(u["moderation_status"] is None for u in updates)
         assert {u["type"] for u in updates} == {"status_update", "comment"}
+        assert response.json["public_update_count"] == 2
 
     @pytest.mark.uses_db
     def test_moderated_updates_shown_for_moderators(
@@ -352,6 +366,7 @@ class TestGetSubmissionWithID:
             assert {
                 u["moderation_status"] for u in updates if u["type"] == update_type
             } == expected_moderation_statuses
+        assert response.json["public_update_count"] == 2
 
     @pytest.mark.uses_db
     @pytest.mark.parametrize("authenticated", [False, True], ids=["anonymous", "user"])

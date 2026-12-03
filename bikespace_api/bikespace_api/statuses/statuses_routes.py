@@ -51,9 +51,6 @@ def get_submissions_or_404(submission_ids: list[int]) -> list[Submission]:
 # ------------
 
 
-# TODO change the endpoint and possibly some of the model/schema namings to just "statuses"
-
-
 @statuses_blueprint.route("/status-types")
 class BikeParkingStatuses(MethodView):
     """Bike parking issue status types"""

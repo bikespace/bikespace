@@ -279,7 +279,7 @@ def seed_statuses() -> dict[str, BikeParkingStatus]:
 def seed_status_updates(
     users, submissions, statuses
 ) -> dict[str, SubmissionStatusUpdate]:
-    """Seeds ? status updates. Requires an active app context, users, submissions, and statuses."""
+    """Seeds 3 status updates on submission 1. Requires an active app context, users, submissions, and statuses."""
 
     status_update_1 = SubmissionStatusUpdate(
         submissions=[submissions["submission_1"]],
@@ -315,7 +315,7 @@ def seed_status_updates(
 
 
 def seed_comment_updates(users, submissions) -> dict[str, SubmissionComment]:
-    """Seeds ? comment-only updates. Requires an active app context, users, submissions, and statuses."""
+    """Seeds 4 comment-only updates on submission 1. Requires an active app context, users, submissions, and statuses."""
 
     comment_update_1 = SubmissionComment(
         submissions=[submissions["submission_1"]],
@@ -362,8 +362,8 @@ def seed_base_data():
         - 3 test users
         - 4 canonical submissions
         - 14 bike parking statuses
-        - ? submission status updates
-        - ? comment-only updates
+        - 3 submission status updates
+        - 4 comment-only updates
 
     Requires an active app context.
     """

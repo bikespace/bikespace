@@ -190,7 +190,6 @@ Submission.current_status_update = so.relationship(
     lazy="selectin",
 )
 
-# TODO add tests for the new property and query count
 Submission.status_updates_public_count = so.column_property(
     sa.select(sa.func.count())
     .select_from(StatusUpdateToSubmission)

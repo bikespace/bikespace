@@ -182,6 +182,7 @@ class TestSubmissionCurrentStatus:
             submission = _load_submission(submission_id)
             assert submission.current_status_update.id == visible_id
             assert submission.status.internal_code == "new_report"
+            assert submission.public_update_count == 1
 
     @pytest.mark.parametrize("moderation_status", list(ModerationStatus))
     def test_only_moderated_updates(self, flask_app, clean_db, moderation_status):
@@ -196,6 +197,7 @@ class TestSubmissionCurrentStatus:
 
             submission = _load_submission(submission_id)
             assert submission.status is None
+            assert submission.public_update_count == 0
 
     def test_same_effective_datetime_highest_id_wins(self, flask_app, clean_db):
         """
@@ -212,6 +214,7 @@ class TestSubmissionCurrentStatus:
             submission = _load_submission(submission_id)
             assert submission.current_status_update.id == second_id
             assert submission.status.internal_code == "new_report"
+            assert submission.public_update_count == 2
 
     def test_no_updates(self, flask_app, clean_db):
         """
@@ -225,6 +228,7 @@ class TestSubmissionCurrentStatus:
             submission = _load_submission(submission_id)
             assert submission.current_status_update is None
             assert submission.status is None
+            assert submission.public_update_count == 0
 
     def test_shared_update_applies_to_each_submission(self, flask_app, clean_db):
         """
@@ -276,6 +280,8 @@ class TestSubmissionCurrentStatus:
             assert submissions[shared_only_id].current_status_update.id == (
                 shared_update_id
             )
+            assert submissions[shared_only_id].public_update_count == 1
             assert submissions[with_newer_id].current_status_update.id == (
                 newer_update_id
             )
+            assert submissions[with_newer_id].public_update_count == 2
