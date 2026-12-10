@@ -1,12 +1,14 @@
+from contextlib import contextmanager
 from datetime import datetime
 
 import pytest
+import sqlalchemy as sa
 from sqlalchemy import text
 from sqlalchemy_utils import create_database, database_exists, drop_database
 
 from bikespace_api import create_app, db
 from bikespace_api.admin.admin_models import Role, User
-from bikespace_api.seed import admin_user, non_admin_user, seed_base_data
+from bikespace_api.seed import admin_user, editor_user, non_admin_user, seed_base_data
 from bikespace_api.submissions.submissions_models import (
     IssueType,
     ParkingDuration,
@@ -142,3 +144,59 @@ def token_auth_headers_regular_user(flask_app, clean_db):
         "Authentication-Token": token,
         "Accept": "application/json",
     }
+
+
+@pytest.fixture()
+def token_auth_headers_editor(flask_app, clean_db):
+    with flask_app.app_context():
+        user = User.query.filter_by(email=editor_user["email"]).first()
+        token = user.get_auth_token()
+    return {
+        "Authentication-Token": token,
+        "Accept": "application/json",
+    }
+
+
+class QueryCounter:
+    """Records the SQL statements sent to the database while `count()` is active."""
+
+    def __init__(self):
+        self.statements: list[str] = []
+        self._recording = False
+
+    def _record(self, conn, cursor, statement, parameters, context, executemany):
+        if self._recording:
+            self.statements.append(statement)
+
+    @contextmanager
+    def count(self):
+        """Context manager that clears previously recorded statements and records all statements executed inside the block."""
+        self.statements = []
+        self._recording = True
+        try:
+            yield self
+        finally:
+            self._recording = False
+
+    def __len__(self):
+        return len(self.statements)
+
+
+@pytest.fixture()
+def query_counter(flask_app):
+    """Count SQL statements executed against the test app's engine via the `before_cursor_execute` event.
+
+    Usage:
+
+    ```python
+    with query_counter.count():
+        test_client.get(...)
+    assert len(query_counter) == 3
+    ```
+    """
+    counter = QueryCounter()
+    with flask_app.app_context():
+        engine = db.engine
+    sa.event.listen(engine, "before_cursor_execute", counter._record)
+    yield counter
+    sa.event.remove(engine, "before_cursor_execute", counter._record)
