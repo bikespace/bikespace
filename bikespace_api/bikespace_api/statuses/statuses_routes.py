@@ -89,11 +89,6 @@ def post_submission_status_update(new_data):
 
     Authentication is required. The current list of status options as specified by `status_internal_code` can be found by querying `/api/v2/submissions/status-types`.
     """
-    profanity.load_censor_words()
-    censored_comments = (
-        profanity.censor(new_data["comments"]) if new_data.get("comments") else None
-    )
-
     submissions = get_submissions_or_404(new_data["submission_ids"])
 
     status = (
@@ -106,6 +101,11 @@ def post_submission_status_update(new_data):
             HTTPStatus.NOT_FOUND,
             message=f"Unable to find a status matching internal code {new_data['status_internal_code']}.",
         )
+
+    profanity.load_censor_words()
+    censored_comments = (
+        profanity.censor(new_data["comments"]) if new_data.get("comments") else None
+    )
 
     try:
         new_submission_status_update = SubmissionStatusUpdate(
@@ -176,10 +176,10 @@ def post_submission_comment(new_data):
             message='Insufficient role authorization to post a private comment. Please try again with "visibility"="public" or log in as a user with a sufficient role.',
         )
 
+    submissions = get_submissions_or_404(new_data["submission_ids"])
+
     profanity.load_censor_words()
     censored_comments = profanity.censor(new_data["comments"])
-
-    submissions = get_submissions_or_404(new_data["submission_ids"])
 
     try:
         new_submission_comment = SubmissionComment(
