@@ -1,6 +1,18 @@
 import {DateTime} from 'luxon';
 
-import {DateRangeInterval} from '@/interfaces/Submission';
+import {DateRangeInterval, SubmissionFilters} from '@/interfaces/Submission';
+
+export function formatDateRange({from, to}: SubmissionFilters['dateRange']) {
+  const format = (date: Date) =>
+    DateTime.fromJSDate(date).toLocaleString(DateTime.DATE_FULL, {
+      locale: 'en-CA',
+    });
+
+  if (from && to) return `${format(from)} - ${format(to)}`;
+  if (from) return `From ${format(from)}`;
+  if (to) return `Through ${format(to)}`;
+  return 'All dates';
+}
 
 /**
  * Note that "last x" intervals include the last x - 1 units of time plus the current unit of time, which may be incomplete. E.g. "last 7 days" includes today (partial) plus the last six days, and "last 12 months" includes this month (partial) plus the last 11 months.
