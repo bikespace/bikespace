@@ -13,7 +13,6 @@ from flask_security import auth_required, current_user, roles_accepted  # type: 
 from flask_smorest import abort
 from geojson import Feature, FeatureCollection, Point
 from marshmallow import validate
-from sqlalchemy import desc
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy_continuum import count_versions, version_class
 
@@ -98,9 +97,8 @@ class GeoJSONSubmissionsSchema(ma.Schema):
     features = ma.fields.Nested(SubmissionGeoJSONFeatureSchema(many=True))
 
 
-SubmissionCSVSchema = ma.Schema.from_dict(
-    SubmissionSchemaWithVersion._declared_fields
-    | {
+SubmissionCSVSchema = SubmissionSchemaWithVersion.from_dict(
+    {
         f"issue_{issue.value}": ma.fields.Boolean()
         for issue in IssueType  # pragma: no cover
     },
@@ -152,9 +150,12 @@ class Submissions(MethodView):
         else:
             offset = args.get("offset", 1)
             limit = args.get("limit", DEFAULT_OFFSET_LIMIT)
-            pagination = Submission.query.order_by(
-                desc(Submission.parking_time)  # type: ignore
-            ).paginate(page=offset, per_page=limit, count=True)
+            pagination = db.paginate(
+                db.select(Submission).order_by(Submission.parking_time.desc()),
+                page=offset,
+                per_page=limit,
+                count=True,
+            )
 
             submissions = pagination.items
             for submission in submissions:
@@ -215,7 +216,7 @@ class Submissions(MethodView):
 
 def get_submissions_geo_json() -> Response:
     """Optional response for GET /submissions. Returns user reports from the bikeparking_submissions table in GeoJSON format without pagination."""
-    submissions = Submission.query.all()
+    submissions = db.session.execute(db.select(Submission)).scalars().all()
 
     for submission in submissions:
         submission.version = count_versions(submission)
@@ -247,7 +248,13 @@ def get_submissions_geo_json() -> Response:
 
 def get_submissions_csv() -> Response:
     """Optional response for GET /submissions. Returns user reports from the bikeparking_submissions table in CSV format. Also breaks out issue types into separate columns for easier analysis."""
-    submissions = Submission.query.order_by(desc(Submission.parking_time)).all()  # type: ignore
+    submissions = (
+        db.session.execute(
+            db.select(Submission).order_by(Submission.parking_time.desc())
+        )
+        .scalars()
+        .all()
+    )
     for submission in submissions:
         submission.version = count_versions(submission)
         submission.version_history_url = url_for(
@@ -258,12 +265,11 @@ def get_submissions_csv() -> Response:
         for issue in IssueType:
             setattr(submission, f"issue_{issue.value}", issue in submission.issues)
 
+    csv_schema = SubmissionCSVSchema()
     string_io = StringIO()
-    writer = csv.DictWriter(
-        string_io, fieldnames=SubmissionCSVSchema._declared_fields.keys()
-    )
+    writer = csv.DictWriter(string_io, fieldnames=csv_schema.dump_fields.keys())
     writer.writeheader()
-    writer.writerows(SubmissionCSVSchema(many=True).dump(submissions))  # type: ignore
+    writer.writerows(csv_schema.dump(submissions, many=True))  # type: ignore
 
     return_response = make_response(string_io.getvalue())
     return_response.status = HTTPStatus.OK
@@ -296,7 +302,9 @@ class SingleSubmission(MethodView):
     @submissions_blueprint.response(HTTPStatus.OK, SubmissionSchemaWithVersion)
     def get(self, submission_id):
         """Return a single submission using its id"""
-        query_result = Submission.query.filter_by(id=submission_id).first()
+        query_result = db.session.execute(
+            db.select(Submission).filter_by(id=submission_id)
+        ).scalar_one_or_none()
         if query_result is None:
             abort(HTTPStatus.NOT_FOUND, message="Item not found")
 
@@ -320,7 +328,9 @@ class SingleSubmission(MethodView):
 
         Only updates the fields submitted and leaves the other fields untouched. Past values are viewable through the version history endpoint.
         """
-        submission = Submission.query.filter_by(id=submission_id).first()
+        submission = db.session.execute(
+            db.select(Submission).filter_by(id=submission_id)
+        ).scalar_one_or_none()
         if submission is None:
             abort(HTTPStatus.NOT_FOUND, message="Item not found")
 
@@ -352,7 +362,9 @@ class SingleSubmission(MethodView):
 
         The submission will still be viewable through the version history endpoint.
         """
-        submission = Submission.query.filter_by(id=submission_id).first()
+        submission = db.session.execute(
+            db.select(Submission).filter_by(id=submission_id)
+        ).scalar_one_or_none()
         if submission is None:
             abort(HTTPStatus.NOT_FOUND, message="Item not found")
 
@@ -394,7 +406,7 @@ def get_changeset_fields(schema: type[ma.Schema]) -> type[ma.Schema]:
         )
     ```
     """
-    parent_fields = schema._declared_fields
+    parent_fields = schema().fields
     for field in parent_fields.values():
         field.allow_none = True
     changeset_fields = {
@@ -432,11 +444,15 @@ def get_submission_history_with_id(submission_id):
     Changed or created values are listed under "changes" with a list for each value containing the original and updated values. The original value for create operations is None.
     """
     SubmissionVersion = version_class(Submission)
-    submission_versions_with_id = SubmissionVersion.query.filter_by(
-        id=submission_id
-    ).order_by(SubmissionVersion.transaction_id)
-
-    output_versions = submission_versions_with_id.all()
+    output_versions = (
+        db.session.execute(
+            db.select(SubmissionVersion)
+            .filter_by(id=submission_id)
+            .order_by(SubmissionVersion.transaction_id)
+        )
+        .scalars()
+        .all()
+    )
     for submission in output_versions:
         submission.operation_description = OperationType(submission.operation_type)
 
