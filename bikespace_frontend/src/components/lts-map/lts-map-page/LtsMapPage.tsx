@@ -67,6 +67,28 @@ const backupMapStyle: StyleSpecification = {
 const ltsPmtilesUrl = `pmtiles://${process.env.DATA_LEVEL_OF_TRAFFIC_STRESS}`;
 const ltsSourceLayer = 'lts_filtered_1_4';
 
+const ltsPalette = [
+  {color: '#0b5394', name: 'dark blue', label: 'Very Safe'},
+  {color: '#6fa8dc', name: 'light blue', label: 'Mostly Safe'},
+  {color: '#f6b26b', name: 'orange', label: 'Somewhat Hazardous'},
+  {color: '#7b1e3a', name: 'burgundy', label: 'Very Hazardous'},
+] as const;
+const ltsCasingColor = '#253447';
+
+const ltsLineColor = [
+  'match',
+  ['get', 'lts'],
+  1,
+  ltsPalette[0].color,
+  2,
+  ltsPalette[1].color,
+  3,
+  ltsPalette[2].color,
+  4,
+  ltsPalette[3].color,
+  '#2c3b42',
+] satisfies NonNullable<LineLayerSpecification['paint']>['line-color'];
+
 const ltsLineLayer: LineLayerSpecification = {
   id: 'lts-lines',
   type: 'line',
@@ -80,19 +102,23 @@ const ltsLineLayer: LineLayerSpecification = {
         [16, 3],
       ],
     },
-    'line-color': [
-      'match',
-      ['get', 'lts'],
-      1,
-      '#2e7d32',
-      2,
-      '#1e88e5',
-      3,
-      '#fdd835',
-      4,
-      '#e53935',
-      '#2c3b42',
-    ],
+    'line-color': ltsLineColor,
+  },
+};
+
+const ltsCasingLayer: LineLayerSpecification = {
+  ...ltsLineLayer,
+  id: 'lts-lines-casing',
+  paint: {
+    'line-width': {
+      type: 'exponential',
+      stops: [
+        [10, 0.01],
+        [12, 1.4],
+        [16, 4.5],
+      ],
+    },
+    'line-color': ltsCasingColor,
   },
 };
 
@@ -116,11 +142,42 @@ const ltsSelectedLayer: LineLayerSpecification = {
     'line-width': {
       type: 'exponential',
       stops: [
-        [10, 1.5],
-        [16, 6],
+        [10, 1],
+        [16, 3.6],
       ],
     },
-    'line-color': '#ff6f00',
+    'line-color': ltsLineColor,
+  },
+};
+
+// A dark outline and white inset distinguish selection while retaining its LTS colour.
+const ltsSelectedOutline: LineLayerSpecification = {
+  ...ltsSelectedLayer,
+  id: 'lts-lines-selected-outline',
+  paint: {
+    'line-width': {
+      type: 'exponential',
+      stops: [
+        [10, 3.5],
+        [16, 8.5],
+      ],
+    },
+    'line-color': ltsCasingColor,
+  },
+};
+
+const ltsSelectedHalo: LineLayerSpecification = {
+  ...ltsSelectedLayer,
+  id: 'lts-lines-selected-halo',
+  paint: {
+    'line-width': {
+      type: 'exponential',
+      stops: [
+        [10, 2.5],
+        [16, 6.5],
+      ],
+    },
+    'line-color': '#ffffff',
   },
 };
 
@@ -339,48 +396,25 @@ export function LtsMapPage() {
             <SidebarDetailsContent>
               <div>
                 <div className={styles.legendList}>
-                  <div className={styles.legendRow}>
-                    <span
-                      className={styles.legendSwatch}
-                      style={{backgroundColor: '#2e7d32'}}
-                      role="img"
-                      aria-label="green"
-                    />
-                    <span className={styles.legendLabel}>LTS 1: Very Safe</span>
-                  </div>
-                  <div className={styles.legendRow}>
-                    <span
-                      className={styles.legendSwatch}
-                      style={{backgroundColor: '#1e88e5'}}
-                      role="img"
-                      aria-label="blue"
-                    />
-                    <span className={styles.legendLabel}>
-                      LTS 2: Mostly Safe
-                    </span>
-                  </div>
-                  <div className={styles.legendRow}>
-                    <span
-                      className={styles.legendSwatch}
-                      style={{backgroundColor: '#fdd835'}}
-                      role="img"
-                      aria-label="yellow"
-                    />
-                    <span className={styles.legendLabel}>
-                      LTS 3: Somewhat Hazardous
-                    </span>
-                  </div>
-                  <div className={styles.legendRow}>
-                    <span
-                      className={styles.legendSwatch}
-                      style={{backgroundColor: '#e53935'}}
-                      role="img"
-                      aria-label="red"
-                    />
-                    <span className={styles.legendLabel}>
-                      LTS 4: Very Hazardous
-                    </span>
-                  </div>
+                  {ltsPalette.map(({color, name, label}, index) => (
+                    <div className={styles.legendRow} key={label}>
+                      <span
+                        className={styles.legendSwatch}
+                        style={{
+                          backgroundColor: color,
+                          boxShadow:
+                            index === 1 || index === 2
+                              ? 'inset 0 0 0 1px ' + ltsCasingColor
+                              : undefined,
+                        }}
+                        role="img"
+                        aria-label={name}
+                      />
+                      <span className={styles.legendLabel}>
+                        LTS {index + 1}: {label}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </SidebarDetailsContent>
@@ -576,6 +610,15 @@ export function LtsMapPage() {
           attribution={attributions['OpenStreetMap']}
         >
           <Layer
+            {...ltsCasingLayer}
+            filter={[
+              'all',
+              ltsFilter,
+              ['in', ['get', 'lts'], ['literal', [2, 3]]],
+            ]}
+            beforeId={mapStyleRoadLabelsLayer}
+          />
+          <Layer
             {...ltsLineLayer}
             filter={ltsFilter}
             beforeId={mapStyleRoadLabelsLayer}
@@ -592,6 +635,8 @@ export function LtsMapPage() {
             type="geojson"
             data={selectedFeatureGeoJSON}
           >
+            <Layer {...ltsSelectedOutline} beforeId={mapStyleRoadLabelsLayer} />
+            <Layer {...ltsSelectedHalo} beforeId={mapStyleRoadLabelsLayer} />
             <Layer {...ltsSelectedLayer} beforeId={mapStyleRoadLabelsLayer} />
           </Source>
         ) : null}
