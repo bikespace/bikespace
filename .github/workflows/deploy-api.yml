@@ -19,7 +19,7 @@ jobs:
       - run: ":"
 
   lint-api:
-    name: Lint API
+    name: Lint and Typecheck API
     runs-on: ubuntu-latest
     needs: config
     steps:
@@ -35,6 +35,8 @@ jobs:
           cache-dependency-glob: bikespace_api/uv.lock
       - name: Lint and check formatting
         run: make lint-py
+      - name: Type check
+        run: make typecheck-py
 
   apitest:
     name: API tests

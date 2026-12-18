@@ -22,27 +22,29 @@ def test_admin_page(test_client):
     container_div = soup.find("div", class_="container")
     navbar_div = soup.find("div", class_="collapse navbar-collapse")
     assert response.status_code == 200
-    assert container_div.find(  # type: ignore
+    assert container_div is not None
+    assert navbar_div is not None
+    assert container_div.find(  # ty: ignore[no-matching-overload]
         "h1",
-        string=re.compile("BikeSpace Admin", flags=re.IGNORECASE),  # type: ignore
-    )  # type: ignore
+        string=re.compile("BikeSpace Admin", flags=re.IGNORECASE),
+    )
     assert soup.find(
         "a",
         class_="btn btn-primary",
         href="/admin/login/",
-        string=re.compile("login", flags=re.IGNORECASE),  # type: ignore
+        string=re.compile("login", flags=re.IGNORECASE),  # ty: ignore[invalid-argument-type]
     )
-    assert navbar_div.find(  # type: ignore
+    assert navbar_div.find(
         "a",
         class_="navbar-brand",
         href="/admin",
-        string=re.compile("BikeSpace", flags=re.IGNORECASE),  # type: ignore
+        string=re.compile("BikeSpace", flags=re.IGNORECASE),  # ty: ignore[invalid-argument-type]
     )
-    assert navbar_div.find(  # type: ignore
+    assert navbar_div.find(
         "a",
         class_="nav-link",
         href="/admin/",
-        string=re.compile("Home", flags=re.IGNORECASE),  # type: ignore
+        string=re.compile("Home", flags=re.IGNORECASE),  # ty: ignore[invalid-argument-type]
     )
 
 
@@ -104,8 +106,8 @@ def default_login_page_redirect(response, soup: BeautifulSoup):
         "a",
         class_="navbar-brand",
         href="/admin",
-        string=re.compile("BikeSpace", flags=re.IGNORECASE),  # type: ignore
-    )  # type: ignore
+        string=re.compile("BikeSpace", flags=re.IGNORECASE),  # ty: ignore[invalid-argument-type]
+    )
     assert soup.find(
         "input", id="submit", class_="btn btn-primary", type="submit", value="Login"
     )
@@ -180,14 +182,15 @@ def test_create_and_update_a_user(logged_in_admin_client):
 
     # get the edit endpoint for the new user
     # (i.e. `/admin/user/edit/?id={{user_id}}&url=/admin/user/`)
-    user_edit_url = (
-        read_soup_1.find(
-            "td",
-            string=re.compile(str(new_user_properties["email"])),  # type: ignore
-        )
-        .parent.find("a", title="Edit Record")
-        .get("href")
+    user_cell = read_soup_1.find(  # ty: ignore[no-matching-overload]
+        "td",
+        string=re.compile(str(new_user_properties["email"])),
     )
+    assert user_cell is not None
+    assert user_cell.parent is not None
+    edit_link = user_cell.parent.find("a", title="Edit Record")
+    assert edit_link is not None
+    user_edit_url = edit_link.get("href")
 
     # update the new user's password and add First and Last name
     update_response = test_client.post(
@@ -258,7 +261,7 @@ def test_update_user_without_changing_password(logged_in_admin_client):
     """
     from flask_security.utils import verify_password
 
-    from bikespace_api import db  # type: ignore
+    from bikespace_api import db
     from bikespace_api.admin.admin_models import User
 
     test_client = logged_in_admin_client

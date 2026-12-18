@@ -1,7 +1,7 @@
 import pytest
 from flask import request
 
-from bikespace_api import create_app  # type: ignore
+from bikespace_api import create_app
 
 
 @pytest.mark.parametrize(

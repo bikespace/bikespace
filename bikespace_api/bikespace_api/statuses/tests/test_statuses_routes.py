@@ -1,9 +1,19 @@
 from http import HTTPStatus
+from typing import TypedDict
 
 from bikespace_api import db
 from bikespace_api.statuses.statuses_models import BikeParkingStatus, StatusName
 
-VISIBLE_STATUS = {
+
+class StatusPayload(TypedDict):
+    code: StatusName
+    label: str
+    internal_code: str
+    description: str
+    hide_by_default: bool
+
+
+VISIBLE_STATUS: StatusPayload = {
     "code": StatusName.ACTION_REQUIRED,
     "label": "Test visible",
     "internal_code": "test_visible",
@@ -11,7 +21,7 @@ VISIBLE_STATUS = {
     "hide_by_default": False,
 }
 
-HIDDEN_STATUS = {
+HIDDEN_STATUS: StatusPayload = {
     "code": StatusName.CLOSED_UNRESOLVED,
     "label": "Test hidden",
     "internal_code": "test_hidden",

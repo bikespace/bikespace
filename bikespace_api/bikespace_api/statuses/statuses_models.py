@@ -1,10 +1,11 @@
 from datetime import UTC, datetime
 from enum import Enum
+from typing import cast
 
 import sqlalchemy as sa
 import sqlalchemy.orm as so
 
-from bikespace_api import db  # type: ignore
+from bikespace_api import BaseModel
 
 
 class StatusName(Enum):
@@ -19,7 +20,7 @@ class StatusName(Enum):
         return self.name
 
 
-class BikeParkingStatus(db.Model):
+class BikeParkingStatus(BaseModel):
     __tablename__ = "bikeparking_statuses"
     __versioned__ = {}
 
@@ -50,16 +51,16 @@ class BikeParkingStatus(db.Model):
 
     def __init__(
         self,
-        code: StatusName = None,  # type: ignore
-        label: str | None = None,  # type: ignore
-        internal_code: str | None = None,  # type: ignore
-        description: str | None = None,  # type: ignore
+        code: StatusName | None = None,
+        label: str | None = None,
+        internal_code: str | None = None,
+        description: str | None = None,
         hide_by_default: bool = False,
     ):
-        self.code = code
-        self.label = label
-        self.internal_code = internal_code
-        self.description = description
+        self.code = cast(StatusName, code)
+        self.label = cast(str, label)
+        self.internal_code = cast(str, internal_code)
+        self.description = cast(str, description)
         self.hide_by_default = hide_by_default
         self.created_at = datetime.now(UTC)
         self.updated_at = datetime.now(UTC)

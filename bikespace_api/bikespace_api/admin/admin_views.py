@@ -2,7 +2,7 @@ import uuid
 
 from flask import abort, redirect, request, url_for
 from flask_admin.contrib.sqla import ModelView
-from flask_security import current_user  # type: ignore
+from flask_security import current_user
 from flask_security.utils import hash_password
 from wtforms import PasswordField
 from wtforms.validators import Optional
@@ -86,7 +86,7 @@ class AdminUsersModelView(ModelView):
         # flags.required=True which renders <input required> in the browser.
         # Clear it here so admins can update other fields without re-entering a password.
         form = super().edit_form(obj)
-        form.password.flags.required = False
+        form.password.flags.required = False  # ty: ignore[missing-attribute]
         return form
 
     def update_model(self, form, model):

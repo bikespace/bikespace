@@ -3,7 +3,7 @@ from http import HTTPStatus
 import marshmallow as ma
 from flask.views import MethodView
 
-from bikespace_api import db  # type: ignore
+from bikespace_api import db
 from bikespace_api.statuses import statuses_blueprint
 from bikespace_api.statuses.statuses_models import BikeParkingStatus, StatusName
 

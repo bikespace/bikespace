@@ -6,6 +6,7 @@ Keep this as the source of truth for canonical test/dev submissions and users. M
 """
 
 from datetime import datetime
+from typing import TypedDict
 
 from flask_security.utils import hash_password
 
@@ -19,7 +20,17 @@ from bikespace_api.submissions.submissions_models import (
     Submission,
 )
 
-admin_user = {
+
+class SeedUser(TypedDict):
+    username: str
+    first_name: str
+    last_name: str
+    email: str
+    password: str
+    roles: list[ApplicationRoles]
+
+
+admin_user: SeedUser = {
     "username": "adminuser",
     "first_name": "Admin",
     "last_name": "User",
@@ -27,7 +38,7 @@ admin_user = {
     "password": "admin",
     "roles": [ApplicationRoles.USER, ApplicationRoles.SUPERUSER],
 }
-non_admin_user = {
+non_admin_user: SeedUser = {
     "username": "nonadminuser",
     "first_name": "Not an Admin",
     "last_name": "User",
@@ -214,7 +225,11 @@ def seed_base_data():
             ParkingDuration.MINUTES,
             datetime.now(),
             "comments1",
-            User.query.filter_by(username=non_admin_user["username"]).first().id,
+            db.session.execute(
+                db.select(User).filter_by(username=non_admin_user["username"])
+            )
+            .scalar_one()
+            .id,
         )
     )
     db.session.add(
@@ -225,7 +240,11 @@ def seed_base_data():
             ParkingDuration.HOURS,
             datetime.now(),
             "comments2",
-            User.query.filter_by(username=admin_user["username"]).first().id,
+            db.session.execute(
+                db.select(User).filter_by(username=admin_user["username"])
+            )
+            .scalar_one()
+            .id,
         )
     )
     db.session.add(

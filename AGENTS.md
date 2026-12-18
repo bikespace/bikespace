@@ -24,6 +24,7 @@ make test-api             # Run all API tests with coverage
 make test-api-terminal    # Run API tests with terminal coverage output
 make lint-py              # Run Ruff lint and format checks
 make lint-and-fix-py      # Auto-fix Ruff lint issues and format Python
+make typecheck-py         # Run ty static type checks
 make migrate-db           # Generate a new Alembic migration
 make upgrade-db           # Apply pending migrations
 make downgrade-db         # Revert last migration

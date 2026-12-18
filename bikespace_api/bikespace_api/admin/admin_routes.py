@@ -1,7 +1,7 @@
 from http import HTTPStatus
 
 import marshmallow as ma
-from flask_security import auth_required, current_user  # type: ignore
+from flask_security import auth_required, current_user
 
 from bikespace_api.admin import admin_blueprint
 

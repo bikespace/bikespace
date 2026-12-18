@@ -1,6 +1,7 @@
 # bikespace_api/bikespace_api/__init__.py
 
 import os
+from typing import TYPE_CHECKING
 
 from flask import Flask, redirect, url_for
 from flask_admin import Admin
@@ -21,9 +22,21 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 db = SQLAlchemy()
 migrate = Migrate()
 make_versioned(plugins=[FlaskPlugin()])
+user_datastore: SQLAlchemyUserDatastore | None = None
+
+if TYPE_CHECKING:
+    from flask_sqlalchemy.model import Model as _FSAModel
+    from sqlalchemy.orm import DeclarativeBase
+
+    class BaseModel(DeclarativeBase, _FSAModel):
+        pass
+else:
+    BaseModel = db.Model
 
 
-def create_userdatastore(db: SQLAlchemy, user_model: UserMixin, role_model: RoleMixin):
+def create_userdatastore(
+    db: SQLAlchemy, user_model: type[UserMixin], role_model: type[RoleMixin]
+) -> SQLAlchemyUserDatastore:
     return SQLAlchemyUserDatastore(db, user_model, role_model)
 
 
