@@ -1,4 +1,4 @@
-import os
+import subprocess
 import time
 
 import click
@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from flask.cli import FlaskGroup
 from flask_security.utils import hash_password
 
-from bikespace_api import create_app, create_userdatastore, db  # type: ignore
+from bikespace_api import create_app, create_userdatastore, db
 from bikespace_api.admin.admin_models import Role, User
 from bikespace_api.admin.roles import ApplicationRoles
 from bikespace_api.seed import seed_base_data
@@ -31,9 +31,13 @@ user_datastore = create_userdatastore(db, User, Role)
 def test_db_server():
     duration = 0
     while duration < 10:
-        stream = os.popen(r"pg_isready -h localhost -p 5432")
-        stream.read()
-        if stream.close() is None:
+        result = subprocess.run(
+            ["pg_isready", "-h", "localhost", "-p", "5432"],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if result.returncode == 0:
             return
         time.sleep(1)
         duration += 1
@@ -63,7 +67,16 @@ def add_seed_user():
         db.session.commit()
 
     # create seed user only if no superusers are in the db
-    if db.session.query(User).join(Role, Role == super_user_role).first() is None:
+    if (
+        db.session.execute(
+            db.select(User)
+            .join(User.roles)
+            .where(Role.name == ApplicationRoles.SUPERUSER)
+        )
+        .scalars()
+        .first()
+        is None
+    ):
         user_datastore.create_user(
             username="seedadmin",
             first_name="Seed",

@@ -5,7 +5,7 @@ import sqlalchemy as sa
 import sqlalchemy.orm as so
 from flask_security.core import RoleMixin, UserMixin
 
-from bikespace_api import db  # type: ignore
+from bikespace_api import BaseModel, db
 
 if TYPE_CHECKING:
     from bikespace_api.submissions.submissions_models import Submission
@@ -17,7 +17,7 @@ roles_users = db.Table(
 )
 
 
-class Role(db.Model, RoleMixin):
+class Role(BaseModel, RoleMixin):
     id: so.Mapped[int] = so.mapped_column(primary_key=True)
     name: so.Mapped[str] = so.mapped_column(sa.String(80), unique=True)
     description: so.Mapped[str | None] = so.mapped_column(sa.String(255), nullable=True)
@@ -29,21 +29,25 @@ class Role(db.Model, RoleMixin):
         return str(self.name or "")
 
 
-class User(db.Model, UserMixin):
+class User(BaseModel, UserMixin):
     """The confirmed_at value indicates when the user confirmed their email."""
 
     id: so.Mapped[int] = so.mapped_column(primary_key=True)
     # flask-security only allows usernames with unicode letters and numbers
-    username: so.Mapped[str] = so.mapped_column(sa.String(255), unique=True)
+    username: so.Mapped[str] = so.mapped_column(  # ty: ignore[incompatible-mutable-override]
+        sa.String(255), unique=True
+    )
     first_name: so.Mapped[str | None] = so.mapped_column(sa.String(255), nullable=True)
     last_name: so.Mapped[str | None] = so.mapped_column(sa.String(255), nullable=True)
     email: so.Mapped[str] = so.mapped_column(sa.String(255), unique=True)
-    password: so.Mapped[str] = so.mapped_column(sa.String(255))
+    password: so.Mapped[str] = so.mapped_column(  # ty: ignore[incompatible-mutable-override]
+        sa.String(255)
+    )
     active: so.Mapped[bool] = so.mapped_column(sa.Boolean)
     confirmed_at: so.Mapped[datetime | None] = so.mapped_column(
         sa.DateTime, nullable=True
     )
-    roles: so.Mapped[list["Role"]] = so.relationship(
+    roles: so.Mapped[list["Role"]] = so.relationship(  # ty: ignore[incompatible-attribute-override]
         "Role", secondary=roles_users, back_populates="users"
     )
     submissions: so.Mapped[list["Submission"]] = so.relationship(back_populates="user")

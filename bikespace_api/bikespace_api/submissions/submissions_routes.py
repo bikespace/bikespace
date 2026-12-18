@@ -9,7 +9,7 @@ import marshmallow as ma
 from better_profanity import profanity
 from flask import Response, make_response, request, url_for
 from flask.views import MethodView
-from flask_security import auth_required, current_user, roles_accepted  # type: ignore
+from flask_security import auth_required, current_user, roles_accepted
 from flask_smorest import abort
 from geojson import Feature, FeatureCollection, Point
 from marshmallow import validate
@@ -17,7 +17,7 @@ from sqlalchemy import desc
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy_continuum import count_versions, version_class
 
-from bikespace_api import db  # type: ignore
+from bikespace_api import db
 from bikespace_api.admin.roles import ApplicationRoles
 from bikespace_api.submissions import submissions_blueprint
 from bikespace_api.submissions.submissions_models import (
@@ -83,7 +83,7 @@ class GeometryPointSchema(ma.Schema):
 
 
 class SubmissionSchemaWithVersionNoGeometry(SubmissionSchemaWithVersion):
-    class Meta:
+    class Meta:  # ty: ignore[incompatible-attribute-override]
         exclude = ["latitude", "longitude"]
 
 
@@ -111,7 +111,7 @@ SubmissionCSVSchema = ma.Schema.from_dict(
 class SubmissionCreateSchema(SubmissionSchema):
     """Add fields to exclude below. `dump_only=True` fields, e.g. id, submitted_datetime are already excluded by default."""
 
-    class Meta:
+    class Meta:  # ty: ignore[incompatible-attribute-override]
         exclude = []
 
 
@@ -153,7 +153,7 @@ class Submissions(MethodView):
             offset = args.get("offset", 1)
             limit = args.get("limit", DEFAULT_OFFSET_LIMIT)
             pagination = Submission.query.order_by(
-                desc(Submission.parking_time)  # type: ignore
+                desc(Submission.parking_time)
             ).paginate(page=offset, per_page=limit, count=True)
 
             submissions = pagination.items
@@ -247,7 +247,7 @@ def get_submissions_geo_json() -> Response:
 
 def get_submissions_csv() -> Response:
     """Optional response for GET /submissions. Returns user reports from the bikeparking_submissions table in CSV format. Also breaks out issue types into separate columns for easier analysis."""
-    submissions = Submission.query.order_by(desc(Submission.parking_time)).all()  # type: ignore
+    submissions = Submission.query.order_by(desc(Submission.parking_time)).all()
     for submission in submissions:
         submission.version = count_versions(submission)
         submission.version_history_url = url_for(
@@ -263,7 +263,7 @@ def get_submissions_csv() -> Response:
         string_io, fieldnames=SubmissionCSVSchema._declared_fields.keys()
     )
     writer.writeheader()
-    writer.writerows(SubmissionCSVSchema(many=True).dump(submissions))  # type: ignore
+    writer.writerows(SubmissionCSVSchema(many=True).dump(submissions))
 
     return_response = make_response(string_io.getvalue())
     return_response.status = HTTPStatus.OK

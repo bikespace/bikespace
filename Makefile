@@ -103,6 +103,10 @@ lint-and-fix-py:
 	$(UV_RUN_API) ruff check --fix $(BIKESPACE_API_DIR) && \
 	$(UV_RUN_API) ruff format $(BIKESPACE_API_DIR)
 
+.PHONY: typecheck-py
+typecheck-py:
+	$(UV_RUN_API) ty check --project $(BIKESPACE_API_DIR)
+
 # check if database migrations need to be generated for the API
 .PHONY: migrate-test-db
 migrate-test-db: setup-py launch-db db-test-server

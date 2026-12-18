@@ -40,6 +40,7 @@ dev = [
     "pytest-dotenv>=0.5.2",
     "ruff>=0.17.8",
     "sqlalchemy-utils>=0.41.2",
+    "ty>=1.5.0",
 ]
 
 [tool.uv]
@@ -87,4 +88,13 @@ mark-parentheses = false
 exclude_also = [
     "if TYPE_CHECKING:",
 ]
+
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.ty.src]
+exclude = ["migrations/**"]
+
+[tool.ty.terminal]
+error-on-warning = true
 

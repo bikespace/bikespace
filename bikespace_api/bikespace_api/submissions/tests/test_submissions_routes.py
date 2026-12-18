@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError as SaIntegrityError
 from sqlalchemy_continuum import count_versions, version_class
 
-from bikespace_api import db  # type: ignore
+from bikespace_api import db
 from bikespace_api.submissions.submissions_models import (
     IssueType,
     ParkingDuration,
@@ -142,6 +142,7 @@ class TestPostSubmission:
 
         assert response.status_code == HTTPStatus.CREATED
         assert response.json["status"] == "created"
+        assert new_submission is not None
         assert new_submission.latitude == dummy_submission["latitude"]
         assert new_submission.longitude == dummy_submission["longitude"]
         assert new_submission.issues == [IssueType.FULL]
@@ -185,6 +186,7 @@ class TestPostSubmission:
 
         assert response.status_code == HTTPStatus.CREATED
         assert response.json["status"] == "created"
+        assert new_submission is not None
         assert new_submission.latitude == dummy_submission["latitude"]
         assert new_submission.longitude == dummy_submission["longitude"]
         assert new_submission.issues == [IssueType.FULL]
@@ -313,6 +315,7 @@ class TestPatchOrDeleteSubmission:
 
             # get submission from database
             updated_submission = Submission.query.filter_by(id=submission_id).first()
+            assert updated_submission is not None
             assert updated_submission.comments == updated_content["comments"]
             assert updated_submission.issues == updated_issues
             assert count_versions(updated_submission) == 2
@@ -354,6 +357,7 @@ class TestPatchOrDeleteSubmission:
 
             # get submission from database
             updated_submission = Submission.query.filter_by(id=submission_id).first()
+            assert updated_submission is not None
             assert updated_submission.comments == dummy_submission["comments"]
             assert updated_submission.issues == [IssueType.FULL]
             assert count_versions(updated_submission) == 1
@@ -397,6 +401,7 @@ class TestPatchOrDeleteSubmission:
 
             # get submission from database
             updated_submission = Submission.query.filter_by(id=submission_id).first()
+            assert updated_submission is not None
             assert updated_submission.comments == dummy_submission["comments"]
             assert updated_submission.issues == [IssueType.FULL]
             assert count_versions(updated_submission) == 1
@@ -672,6 +677,7 @@ class TestGetSubmissionHistory:
             test_submission = Submission.query.filter_by(
                 comments=initial_comment
             ).first()
+            assert test_submission is not None
             submission_id = test_submission.id
 
             # request the edit history - should show one create action
@@ -761,6 +767,7 @@ class TestRollback:
             test_submission = Submission.query.filter_by(
                 comments=initial_comment
             ).first()
+            assert test_submission is not None
             submission_id = test_submission.id
 
             # set up class and query to get versions
@@ -787,14 +794,18 @@ class TestRollback:
             versions_query.first().revert()
             db.session.commit()
 
-            assert submission_query.first().comments == initial_comment
+            reverted_to_create = submission_query.first()
+            assert reverted_to_create is not None
+            assert reverted_to_create.comments == initial_comment
             assert versions_query.count() == 4
 
             # v5: revert from v4 to update (v2)
             versions_query.all()[1].revert()
             db.session.commit()
 
-            assert submission_query.first().comments == update_comment
+            reverted_to_update = submission_query.first()
+            assert reverted_to_update is not None
+            assert reverted_to_update.comments == update_comment
             assert versions_query.count() == 5
 
             # v6: revert to delete (v3)

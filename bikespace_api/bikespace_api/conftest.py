@@ -125,7 +125,9 @@ def logged_in_admin_client(test_client, clean_db):
 @pytest.fixture
 def token_auth_headers_admin(flask_app, clean_db):
     with flask_app.app_context():
-        user = User.query.filter_by(email=admin_user["email"]).first()
+        user = db.session.execute(
+            db.select(User).filter_by(email=admin_user["email"])
+        ).scalar_one()
         token = user.get_auth_token()
     return {
         "Authentication-Token": token,
@@ -136,7 +138,9 @@ def token_auth_headers_admin(flask_app, clean_db):
 @pytest.fixture
 def token_auth_headers_regular_user(flask_app, clean_db):
     with flask_app.app_context():
-        user = User.query.filter_by(email=non_admin_user["email"]).first()
+        user = db.session.execute(
+            db.select(User).filter_by(email=non_admin_user["email"])
+        ).scalar_one()
         token = user.get_auth_token()
     return {
         "Authentication-Token": token,

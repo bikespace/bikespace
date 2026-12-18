@@ -30,6 +30,7 @@ class TestGetUserInfo:
             user = User.query.filter_by(username=non_admin_user["username"]).first()
 
         assert response.status_code == HTTPStatus.OK
+        assert user is not None
         assert response.json["id"] == user.id
         assert response.json["username"] == user.username
         assert response.json["email"] == user.email

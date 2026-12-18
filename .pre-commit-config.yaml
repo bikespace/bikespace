@@ -10,3 +10,12 @@ repos:
         files: ^bikespace_api/
         exclude: ^bikespace_api/migrations/
         args: [--config, bikespace_api/pyproject.toml]
+  - repo: local
+    hooks:
+      - id: ty-check
+        name: ty check (bikespace_api)
+        entry: uv run --project bikespace_api --locked ty check --project bikespace_api
+        language: system
+        files: ^bikespace_api/.*\.py$
+        exclude: ^bikespace_api/migrations/
+        pass_filenames: false
