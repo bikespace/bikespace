@@ -1,22 +1,22 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from http import HTTPStatus
 from unittest.mock import patch
 
 import pytest
+from sqlalchemy.exc import IntegrityError as SaIntegrityError
+from sqlalchemy_continuum import count_versions, version_class
+
+from bikespace_api import db  # type: ignore
 from bikespace_api.submissions.submissions_models import (
     IssueType,
     ParkingDuration,
     Submission,
 )
 from bikespace_api.submissions.submissions_routes import OperationType
-from sqlalchemy.exc import IntegrityError as SaIntegrityError
-from sqlalchemy_continuum import version_class, count_versions
-
-from bikespace_api import db  # type: ignore
 
 
-@pytest.fixture()
+@pytest.fixture
 def dummy_submission():
     return {
         "latitude": 43.6532,
@@ -76,15 +76,17 @@ class TestGetSubmissions:
         WHEN the GeoJSON submissions endpoint is requested with no submissions in the DB
         THEN check that the response is an empty GeoJSON FeatureCollection
         """
-        with flask_app.app_context():
-            with patch(
+        with (
+            flask_app.app_context(),
+            patch(
                 "bikespace_api.submissions.submissions_routes.Submission.query"
-            ) as mock_query:
-                mock_query.all.return_value = []
-                response = test_client.get(
-                    "/api/v2/submissions",
-                    headers={"Accept": "application/geo+json"},
-                )
+            ) as mock_query,
+        ):
+            mock_query.all.return_value = []
+            response = test_client.get(
+                "/api/v2/submissions",
+                headers={"Accept": "application/geo+json"},
+            )
         assert response.status_code == HTTPStatus.OK
         assert response.headers["Content-Type"] == "application/geo+json"
         data = json.loads(response.get_data())
@@ -132,7 +134,7 @@ class TestPostSubmission:
         """
         with flask_app.app_context():
             response = test_client.post("/api/v2/submissions", json=dummy_submission)
-            current_datetime = datetime.now(timezone.utc)
+            current_datetime = datetime.now(UTC)
             # submission_id property from post-submit response used here for testing but is also used by frontend to display post-submission link to dashboard
             new_submission = Submission.query.filter_by(
                 id=response.json["submission_id"]
@@ -175,7 +177,7 @@ class TestPostSubmission:
                 json=dummy_submission,
                 headers=token_auth_headers_admin,
             )
-            current_datetime = datetime.now(timezone.utc)
+            current_datetime = datetime.now(UTC)
             # submission_id property from post-submit response used here for testing but is also used by frontend to display post-submission link to dashboard
             new_submission = Submission.query.filter_by(
                 id=response.json["submission_id"]
@@ -207,14 +209,14 @@ class TestPostSubmission:
         WHEN a POST to '/api/v2/submissions' triggers a database IntegrityError
         THEN check that the response returns a 500 error status
         """
-        with flask_app.app_context():
-            with patch(
+        with (
+            flask_app.app_context(),
+            patch(
                 "bikespace_api.submissions.submissions_routes.db.session.commit",
                 side_effect=SaIntegrityError(None, None, Exception()),
-            ):
-                response = test_client.post(
-                    "/api/v2/submissions", json=dummy_submission
-                )
+            ),
+        ):
+            response = test_client.post("/api/v2/submissions", json=dummy_submission)
 
         assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
         assert json.loads(response.get_data())["status"] == "error"

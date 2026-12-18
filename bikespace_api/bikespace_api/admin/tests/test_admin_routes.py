@@ -1,6 +1,7 @@
 from http import HTTPStatus
 
 import pytest
+
 from bikespace_api.admin.admin_models import User
 from bikespace_api.seed import non_admin_user
 

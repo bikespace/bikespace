@@ -32,20 +32,20 @@ def _setup_database():
         seed_base_data()
 
 
-@pytest.fixture()
+@pytest.fixture
 def flask_app():
     """Pytest fixture to create an instance of the app for testing."""
     flask_app = create_app()
     flask_app.config.from_object("bikespace_api.config.TestingConfig")
-    yield flask_app
+    return flask_app
 
 
-@pytest.fixture()
+@pytest.fixture
 def test_client(flask_app):
     return flask_app.test_client()
 
 
-@pytest.fixture()
+@pytest.fixture
 def clean_db(flask_app):
     """Truncate all tables, reset sequences, and re-seed before each DB-writing test."""
     with flask_app.app_context():
@@ -56,10 +56,10 @@ def clean_db(flask_app):
         )
         db.session.commit()
         seed_base_data()
-    yield
+    return
 
 
-@pytest.fixture()
+@pytest.fixture
 def new_submission_without_user():
     datetime_string = "2023-08-19 15:17:17.234235"
     datetime_object = datetime.strptime(datetime_string, "%Y-%m-%d %H:%M:%S.%f")
@@ -74,13 +74,13 @@ def new_submission_without_user():
     return submission
 
 
-@pytest.fixture()
+@pytest.fixture
 def new_base_user_role():
     role = Role(id=1, name="user", description="Base user role")
     return role
 
 
-@pytest.fixture()
+@pytest.fixture
 def new_base_user():
     user = User(
         id=1,
@@ -96,7 +96,7 @@ def new_base_user():
     return user
 
 
-@pytest.fixture()
+@pytest.fixture
 def new_submission_with_user(new_base_user):
     datetime_string = "2026-01-02 15:17:17.234235"
     datetime_object = datetime.strptime(datetime_string, "%Y-%m-%d %H:%M:%S.%f")
@@ -112,17 +112,17 @@ def new_submission_with_user(new_base_user):
     return submission
 
 
-@pytest.fixture()
+@pytest.fixture
 def logged_in_admin_client(test_client, clean_db):
     test_client.post(
         "/admin/login/",
-        data=dict(email=admin_user["email"], password=admin_user["password"]),
+        data={"email": admin_user["email"], "password": admin_user["password"]},
         follow_redirects=True,
     )
     return test_client
 
 
-@pytest.fixture()
+@pytest.fixture
 def token_auth_headers_admin(flask_app, clean_db):
     with flask_app.app_context():
         user = User.query.filter_by(email=admin_user["email"]).first()
@@ -133,7 +133,7 @@ def token_auth_headers_admin(flask_app, clean_db):
     }
 
 
-@pytest.fixture()
+@pytest.fixture
 def token_auth_headers_regular_user(flask_app, clean_db):
     with flask_app.app_context():
         user = User.query.filter_by(email=non_admin_user["email"]).first()

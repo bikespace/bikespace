@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from bikespace_api.statuses.statuses_models import BikeParkingStatus, StatusName
 
@@ -19,13 +19,13 @@ def test_new_bikeparking_status_defaults():
     WHEN a new status is created with only required fields
     THEN hide_by_default is False and timestamps are set to approximately now
     """
-    before = datetime.now(timezone.utc)
+    before = datetime.now(UTC)
     status = BikeParkingStatus(
         code=StatusName.ACTION_REQUIRED,
         internal_code="new_report",
         description="Issue has been reported but no action taken yet",
     )
-    after = datetime.now(timezone.utc)
+    after = datetime.now(UTC)
 
     assert status.code == StatusName.ACTION_REQUIRED
     assert status.internal_code == "new_report"

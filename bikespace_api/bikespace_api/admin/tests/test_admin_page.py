@@ -1,9 +1,10 @@
 import re
 
 import pytest
+from bs4 import BeautifulSoup
+
 from bikespace_api.admin.roles import ApplicationRoles
 from bikespace_api.seed import admin_user, non_admin_user
-from bs4 import BeautifulSoup
 
 # Rationale for 'type: ignore' comments:
 # - soup.find doesn't have an overload where both name= and string= are not None (as of bs4 version 4.14.2), even though this is a documented usage of the function
@@ -136,7 +137,7 @@ def test_admin_login_successfully(test_client, clean_db):
 
     post_login_response = test_client.post(
         "/admin/login/",
-        data=dict(email=admin_user["email"], password=admin_user["password"]),
+        data={"email": admin_user["email"], "password": admin_user["password"]},
         follow_redirects=True,
     )
     assert post_login_response.status_code == 200
@@ -160,14 +161,14 @@ def test_create_and_update_a_user(logged_in_admin_client):
     """
     test_client = logged_in_admin_client
     # create a new regular user using the flask-admin endpoint
-    new_user_properties = dict(
-        username="testuser",
-        email="testnewuser@example.com",
-        password="testnewuserpassword",
-        roles=[ApplicationRoles.USER],
-        active=True,
-    )
-    create_response = test_client.post(
+    new_user_properties = {
+        "username": "testuser",
+        "email": "testnewuser@example.com",
+        "password": "testnewuserpassword",
+        "roles": [ApplicationRoles.USER],
+        "active": True,
+    }
+    test_client.post(
         "/admin/user/new/",
         data=new_user_properties,
     )
@@ -191,14 +192,14 @@ def test_create_and_update_a_user(logged_in_admin_client):
     # update the new user's password and add First and Last name
     update_response = test_client.post(
         user_edit_url,
-        data=dict(
-            username=new_user_properties["username"],
-            first_name="Test",
-            last_name="New User",
-            email=new_user_properties["email"],
-            active=new_user_properties["active"],
-            password="testupdatedpassword",
-        ),
+        data={
+            "username": new_user_properties["username"],
+            "first_name": "Test",
+            "last_name": "New User",
+            "email": new_user_properties["email"],
+            "active": new_user_properties["active"],
+            "password": "testupdatedpassword",
+        },
         follow_redirects=True,
     )
 
@@ -255,10 +256,10 @@ def test_update_user_without_changing_password(logged_in_admin_client):
     WHEN a non-password field is updated without supplying a new password
     THEN the field change is saved and the original password hash is preserved
     """
-    from bikespace_api.admin.admin_models import User
     from flask_security.utils import verify_password
 
     from bikespace_api import db  # type: ignore
+    from bikespace_api.admin.admin_models import User
 
     test_client = logged_in_admin_client
     original_password = "originalpassword"
@@ -266,15 +267,15 @@ def test_update_user_without_changing_password(logged_in_admin_client):
     # create a user to edit
     test_client.post(
         "/admin/user/new/",
-        data=dict(
-            username="userupdatenopwd",
-            first_name="Original",
-            last_name="Password",
-            email="nopasswordchange@example.com",
-            password=original_password,
-            roles=[ApplicationRoles.USER],
-            active=True,
-        ),
+        data={
+            "username": "userupdatenopwd",
+            "first_name": "Original",
+            "last_name": "Password",
+            "email": "nopasswordchange@example.com",
+            "password": original_password,
+            "roles": [ApplicationRoles.USER],
+            "active": True,
+        },
     )
 
     # find the edit URL for the new user
@@ -289,14 +290,14 @@ def test_update_user_without_changing_password(logged_in_admin_client):
     # update first_name without providing a new password
     update_response = test_client.post(
         user_edit_url,
-        data=dict(
-            username="userupdatenopwd",
-            first_name="Updated",
-            last_name="Password",
-            email="nopasswordchange@example.com",
-            active=True,
-            password="",  # empty password → on_model_change skips hashing
-        ),
+        data={
+            "username": "userupdatenopwd",
+            "first_name": "Updated",
+            "last_name": "Password",
+            "email": "nopasswordchange@example.com",
+            "active": True,
+            "password": "",  # empty password → on_model_change skips hashing
+        },
         follow_redirects=True,
     )
     assert update_response.status_code == 200
@@ -329,7 +330,7 @@ def test_allowed_pages_for_regular_users(test_client, clean_db):
     # login the non-admin user
     login_response = test_client.post(
         "/admin/login/",
-        data=dict(email=non_admin_user["email"], password=non_admin_user["password"]),
+        data={"email": non_admin_user["email"], "password": non_admin_user["password"]},
         follow_redirects=True,
     )
     assert login_response.status_code == 200

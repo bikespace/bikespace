@@ -3,6 +3,11 @@ import time
 
 import click
 import sqlalchemy as sa
+from dotenv import load_dotenv
+from flask.cli import FlaskGroup
+from flask_security.utils import hash_password
+
+from bikespace_api import create_app, create_userdatastore, db  # type: ignore
 from bikespace_api.admin.admin_models import Role, User
 from bikespace_api.admin.roles import ApplicationRoles
 from bikespace_api.seed import seed_base_data
@@ -11,11 +16,6 @@ from bikespace_api.submissions.submissions_models import (
     ParkingDuration,
     Submission,
 )
-from dotenv import load_dotenv
-from flask.cli import FlaskGroup
-from flask_security.utils import hash_password
-
-from bikespace_api import create_app, create_userdatastore, db  # type: ignore
 
 LOAD_TESTING_NUMBER_OF_SUBMISSIONS = 1500
 
@@ -87,14 +87,14 @@ def seed_dev_db():
     fake = Faker(locale="en_CA")
     Faker.seed(12345)
     load_testing_submissions = [
-        dict(
-            latitude=43.662 if index < 100 else fake.latitude(),
-            longitude=-79.391 if index < 100 else fake.longitude(),
-            issues=[fake.enum(IssueType)],
-            parking_duration=fake.enum(ParkingDuration),
-            parking_time=fake.date_time_this_year(),
-            comments=fake.text(max_nb_chars=250),
-        )
+        {
+            "latitude": 43.662 if index < 100 else fake.latitude(),
+            "longitude": -79.391 if index < 100 else fake.longitude(),
+            "issues": [fake.enum(IssueType)],
+            "parking_duration": fake.enum(ParkingDuration),
+            "parking_time": fake.date_time_this_year(),
+            "comments": fake.text(max_nb_chars=250),
+        }
         for index in range(LOAD_TESTING_NUMBER_OF_SUBMISSIONS)
     ]
     db.session.execute(
