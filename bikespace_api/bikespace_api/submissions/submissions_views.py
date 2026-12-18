@@ -16,9 +16,7 @@ class DateTimeWithMicrosecondsField(DateTimeField):
     def __init__(
         self, label=None, validators=None, format="%Y-%m-%dT%H:%M:%S.%f", **kwargs
     ):
-        super(DateTimeWithMicrosecondsField, self).__init__(
-            label, validators, format=format, **kwargs
-        )
+        super().__init__(label, validators, format=format, **kwargs)
 
 
 class AdminSubmissionModelView(ModelView):

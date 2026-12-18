@@ -95,7 +95,13 @@ test-api-terminal: setup-py launch-db db-test-server
 
 .PHONY: lint-py
 lint-py:
-	$(PYTHON) -m black $(BIKESPACE_API_DIR)
+	$(UV_RUN_API) ruff check $(BIKESPACE_API_DIR) && \
+	$(UV_RUN_API) ruff format --check $(BIKESPACE_API_DIR)
+
+.PHONY: lint-and-fix-py
+lint-and-fix-py:
+	$(UV_RUN_API) ruff check --fix $(BIKESPACE_API_DIR) && \
+	$(UV_RUN_API) ruff format $(BIKESPACE_API_DIR)
 
 # check if database migrations need to be generated for the API
 .PHONY: migrate-test-db

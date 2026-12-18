@@ -1,0 +1,12 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        files: ^bikespace_api/
+        exclude: ^bikespace_api/migrations/
+        args: [--config, bikespace_api/pyproject.toml, --fix]
+      - id: ruff-format
+        files: ^bikespace_api/
+        exclude: ^bikespace_api/migrations/
+        args: [--config, bikespace_api/pyproject.toml]

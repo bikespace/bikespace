@@ -33,14 +33,58 @@ dependencies = [
 [dependency-groups]
 dev = [
     "beautifulsoup4>=4.14.2",
-    "black>=26.10.1",
     "coverage>=7.2.1",
     "faker>=40.1.2",
     "pytest>=9.0.3",
     "pytest-cov>=4.1.0",
     "pytest-dotenv>=0.5.2",
+    "ruff>=0.17.8",
     "sqlalchemy-utils>=0.41.2",
 ]
 
 [tool.uv]
 package = false
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "UP",   # pyupgrade
+    "C4",   # flake8-comprehensions
+    "PIE",  # flake8-pie
+    "PT",   # flake8-pytest-style
+    "RUF",  # Ruff-specific rules
+    "SIM",  # flake8-simplify
+    "TID",  # flake8-tidy-imports
+]
+ignore = [
+    "E501",   # Handled by ruff format
+    "PT006",  # Allow comma-separated strings in pytest.mark.parametrize
+    "RUF012", # Flask Config, Flask-Admin views, and SQLAlchemy models use class attrs
+]
+
+[tool.ruff.lint.per-file-ignores]
+"bikespace_api/*/__init__.py" = ["E402", "F401"] # Blueprint route imports after Blueprint creation
+
+[tool.ruff.lint.flake8-pytest-style]
+fixture-parentheses = false
+mark-parentheses = false
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"sqlalchemy.Column".msg = "Use SQLAlchemy 2.0 mapped_column() instead of Column()."
+"sqlalchemy.orm.Query".msg = "Use SQLAlchemy 2.0 select() instead of legacy Query."
+"sqlalchemy.ext.declarative.declarative_base".msg = "Use SQLAlchemy 2.0 DeclarativeBase or db.Model."
+
+[tool.coverage.report]
+exclude_also = [
+    "if TYPE_CHECKING:",
+]
+

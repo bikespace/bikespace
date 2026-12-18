@@ -1,5 +1,6 @@
+from datetime import UTC, datetime
+
 from bikespace_api.submissions.submissions_models import IssueType, ParkingDuration
-from datetime import datetime, timezone
 
 
 def test_enum_string_methods():
@@ -20,7 +21,7 @@ def test_new_submission_without_user(new_submission_without_user):
     """
     datetime_string = "2023-08-19 15:17:17.234235"
     datetime_object = datetime.strptime(datetime_string, "%Y-%m-%d %H:%M:%S.%f")
-    current_datetime = datetime.now(timezone.utc)
+    current_datetime = datetime.now(UTC)
     assert new_submission_without_user.latitude == 43.6532
     assert new_submission_without_user.longitude == -79.3832
     assert new_submission_without_user.issues == [IssueType.ABANDONDED]
@@ -41,7 +42,7 @@ def test_new_submission_with_user(new_submission_with_user, new_base_user):
     """
     datetime_string = "2026-01-02 15:17:17.234235"
     datetime_object = datetime.strptime(datetime_string, "%Y-%m-%d %H:%M:%S.%f")
-    current_datetime = datetime.now(timezone.utc)
+    current_datetime = datetime.now(UTC)
     assert new_submission_with_user.latitude == 43.7532
     assert new_submission_with_user.longitude == -79.4832
     assert new_submission_with_user.issues == [IssueType.ABANDONDED]

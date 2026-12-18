@@ -22,6 +22,13 @@ $ uv add <package>          # runtime dependency
 $ uv add --dev <package>    # development / test dependency
 ```
 
+To lint and format locally (or enable the pre-commit hook):
+```shell
+$ make lint-py              # check lint + formatting with Ruff
+$ make lint-and-fix-py      # auto-fix lint issues and format
+$ uvx pre-commit install    # optional: run Ruff automatically on commit
+```
+
 Several tasks (e.g. running the API locally, running certain tests) require a database to be running, but the make targets will take care of launching a Postgres container for you as long as you have Docker running.
 
 To stop the API containers, run `make dev-api-stop`.
