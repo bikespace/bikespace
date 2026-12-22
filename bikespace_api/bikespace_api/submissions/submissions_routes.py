@@ -44,6 +44,7 @@ class SubmissionSchema(ma.Schema):
     submitted_datetime = ma.fields.AwareDateTime(
         format="iso", dump_only=True, allow_none=True
     )
+    origin = ma.fields.String(dump_only=True)
 
 
 class UserSchema(ma.Schema):
@@ -198,6 +199,7 @@ class Submissions(MethodView):
                 parking_time=new_data["parking_time"],
                 comments=censored_comments,
                 user_id=current_user.id if current_user else None,
+                origin=request.origin,
             )
             db.session.add(new_submission)
             db.session.commit()

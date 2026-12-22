@@ -64,6 +64,9 @@ class Submission(db.Model):
         sa.ForeignKey("user.id"), index=True
     )
     user: so.Mapped[Optional["User"]] = so.relationship(back_populates="submissions")
+    origin: so.Mapped[str | None] = so.mapped_column(
+        sa.Text, default=None, nullable=True
+    )
 
     # __init__ params need to have a default value for revert from deleted state to work with sqlalchemy_continuum
     def __init__(
@@ -75,6 +78,7 @@ class Submission(db.Model):
         parking_time: datetime = None,  # type: ignore
         comments: Optional[str] = None,
         user_id: Optional[int] = None,
+        origin: str | None = None,
     ):
         self.latitude = latitude
         self.longitude = longitude
@@ -84,3 +88,4 @@ class Submission(db.Model):
         self.comments = comments
         self.submitted_datetime = datetime.now(timezone.utc)
         self.user_id = user_id
+        self.origin = origin

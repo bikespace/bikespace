@@ -219,6 +219,59 @@ class TestPostSubmission:
         assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
         assert json.loads(response.get_data())["status"] == "error"
 
+    @pytest.mark.uses_db
+    @pytest.mark.parametrize(
+        ("headers", "expected_origin"),
+        [
+            ({"Origin": "https://bpat.ca"}, "https://bpat.ca"),
+            ({"Origin": "null"}, "null"),
+            ({}, None),
+        ],
+    )
+    def test_post_submissions_origin(
+        self,
+        flask_app,
+        test_client,
+        dummy_submission,
+        clean_db,
+        headers,
+        expected_origin,
+    ):
+        with flask_app.app_context():
+            response = test_client.post(
+                "/api/v2/submissions", json=dummy_submission, headers=headers
+            )
+            new_submission = Submission.query.filter_by(
+                id=response.json["submission_id"]
+            ).first()
+
+        assert response.status_code == HTTPStatus.CREATED
+        assert new_submission.origin == expected_origin
+
+    @pytest.mark.uses_db
+    def test_get_submission_origin_null(
+        self, flask_app, test_client, dummy_submission, clean_db
+    ):
+        with flask_app.app_context():
+            response = test_client.post("/api/v2/submissions", json=dummy_submission)
+            submission_id = response.json["submission_id"]
+
+        response_get = test_client.get(f"/api/v2/submissions/{submission_id}")
+        assert response_get.status_code == HTTPStatus.OK
+        assert "origin" in response_get.json
+        assert response_get.json["origin"] is None
+
+    @pytest.mark.uses_db
+    def test_post_submissions_origin_cannot_be_spoofed(
+        self, test_client, dummy_submission, clean_db
+    ):
+        response = test_client.post(
+            "/api/v2/submissions",
+            json={**dummy_submission, "origin": "https://evil.example"},
+            headers={"Origin": "https://bpat.ca"},
+        )
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
 
 class TestGetSubmissionsWithID:
     """Tests for GET /api/v2/submissions/{submission_id}"""
@@ -239,6 +292,7 @@ class TestGetSubmissionsWithID:
                 "parking_time",
                 "comments",
                 "submitted_datetime",
+                "origin",
             )
         )
         assert response.json["id"] == target_id
@@ -249,6 +303,7 @@ class TestGetSubmissionsWithID:
         assert isinstance(response.json["parking_time"], str)
         assert isinstance(response.json["comments"], str)
         assert isinstance(response.json["submitted_datetime"], (type(None), str))
+        assert isinstance(response.json["origin"], (type(None), str))
 
     def test_get_nonexistent_submission_with_id(self, test_client, flask_app):
         """
