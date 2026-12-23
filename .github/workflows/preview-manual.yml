@@ -28,7 +28,7 @@ jobs:
   config:
     runs-on: ubuntu-latest
     outputs:
-      node-version: "24"
+      node-version: "26"
     steps:
       - run: ":"
   prepare:
