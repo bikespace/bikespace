@@ -27,6 +27,42 @@ The OpenAPI docs are automatically generated using [flask-smorest](https://flask
 
 The assets used to serve the OpenAPI docs are vendorized (saved to `bikespace_api/bikespace_api/static`). To update these assets, simply copy over the new files from the [swagger-ui `dist` folder](https://github.com/swagger-api/swagger-ui/tree/master/dist).
 
+
+## API Style and Structure
+
+Generally, API functionality is set up as follows:
+
+- Each functional unit of the API is defined as its own flask-smorest blueprint
+- Database set-up is defined using Flask/SQLAlchemy models in a `*_models.py` file
+- The API interface is defined using Marshmallow schemas in a `*_schemas.py` file
+- The API endpoints are defined using Flask routes and Marshmallow schemas in a `*_routes.py` file
+- Flask-Admin interfaces for working with the data are set up in a `*_views.py` file
+
+Within models, schemas, and views, try to follow this order:
+
+Metadata (e.g. `__table_name__`)
+
+Fields:
+
+1. Primary keys
+2. Core fields
+   - User provided/modifiable fields (including admin-only fields)
+   - User provided/modifiable relationships
+3. Automatic fields
+   - Other relationships (e.g. determined by a user action on another model/schema/view)
+   - Automatically-computed fields, e.g. submitted_datetime
+   - Column properties
+4. Field constraints, if applicable
+
+Properties and methods:
+
+1. __init__ method
+2. computed properties
+3. methods
+
+Finally, logic for some complex computed properties, e.g. requiring queries that join to other tables and models, may need to be defined outside the model definition entirely.
+
+
 ## Pytest Tips
 
 Common items needed by tests (e.g. a configured instance of the Flask application) are provided via [pytest fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html). Fixtures specified in `conftest.py` can be used by adding them to the test function parameters and do not need to be imported (see: [fixtures reference](https://docs.pytest.org/en/stable/reference/fixtures.html#conftest-py-sharing-fixtures-across-multiple-files)).

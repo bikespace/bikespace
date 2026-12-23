@@ -15,3 +15,6 @@ class ApplicationRoles(StrEnum):
     USER = "user"
     EDITOR = "editor"
     SUPERUSER = "superuser"
+
+
+USER_CAN_MODERATE = [ApplicationRoles.EDITOR, ApplicationRoles.SUPERUSER]

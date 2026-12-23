@@ -1,9 +1,9 @@
 from flask_smorest import Blueprint
 
 statuses_blueprint = Blueprint(
-    "statuses",
+    "status_updates",
     __name__,
-    description="Bike parking issue status types",
+    description="Status and comment updates on user reports of bicycle parking problems",
 )
 
 # register routes with blueprint
