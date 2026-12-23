@@ -21,6 +21,40 @@
   }
 }
 
+.status:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filter {
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 1px solid $color-primary-20p;
+  border-radius: 12px;
+  background: $color-primary-10p;
+  color: $color-primary-d70p;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: $color-primary-20p;
+  }
+
+  &:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
+  }
+}
+
 .loading {
   min-height: 72px;
   padding: 4px 8px;

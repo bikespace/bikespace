@@ -1,9 +1,7 @@
 import {useState} from 'react';
-import {DateTime} from 'luxon';
 
 import {DateRangeInterval} from '@/interfaces/Submission';
 import {trackUmamiEvent} from '@/utils';
-import {useAllSubmissionsDateRange} from '@/hooks';
 import {useStore} from '@/states/store';
 import {SidebarSelect} from '@/components/shared-ui/sidebar-select';
 import {
@@ -11,7 +9,7 @@ import {
   SidebarDetailsContent,
 } from '@/components/shared-ui/sidebar-details-disclosure';
 
-import {getDateRangeFromInterval} from './utils';
+import {formatDateRange, getDateRangeFromInterval} from './utils';
 import {FilterDateRangeCustom} from '../filter-date-range-custom';
 
 export function FilterDateRange() {
@@ -22,17 +20,20 @@ export function FilterDateRange() {
     setFilters: state.setFilters,
   }));
 
-  const [showCustomRange, setShowCustomRange] = useState<boolean>(false);
-
-  const {first, last} = useAllSubmissionsDateRange();
+  const [customDraftFor, setCustomDraftFor] = useState<typeof dateRange | null>(
+    null
+  );
+  const customRangeApplied =
+    dateRangeInterval === DateRangeInterval.CustomRange;
+  const showCustomRange = customRangeApplied || customDraftFor === dateRange;
 
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const value = e.currentTarget.value as DateRangeInterval;
 
     if (value === DateRangeInterval.CustomRange) {
-      setShowCustomRange(true);
+      setCustomDraftFor(dateRange);
     } else {
-      setShowCustomRange(false);
+      setCustomDraftFor(null);
       const range = getDateRangeFromInterval(value);
 
       setFilters({
@@ -54,19 +55,9 @@ export function FilterDateRange() {
       <SidebarDetailsContent>
         <div style={{margin: '4px 0'}}>
           <div>
-            <strong>Showing between:</strong>
+            <strong>Showing:</strong>
           </div>
-          <div>
-            {`${DateTime.fromJSDate(dateRange.from || first!).toLocaleString(
-              DateTime.DATE_FULL,
-              {
-                locale: 'en-CA',
-              }
-            )} - ${DateTime.fromJSDate(dateRange.to || last!).toLocaleString(
-              DateTime.DATE_FULL,
-              {locale: 'en-CA'}
-            )}`}
-          </div>
+          <div>{formatDateRange(dateRange)}</div>
         </div>
         <div style={{margin: '4px 0'}}>
           <label htmlFor="filter-date-range-select">
@@ -75,7 +66,11 @@ export function FilterDateRange() {
           <SidebarSelect
             name="dateRange"
             id="filter-date-range-select"
-            value={dateRangeInterval || DateRangeInterval.AllDates}
+            value={
+              showCustomRange
+                ? DateRangeInterval.CustomRange
+                : dateRangeInterval || DateRangeInterval.AllDates
+            }
             onChange={handleChange}
           >
             {dateRangeOptGroups.map(group => (
@@ -91,7 +86,9 @@ export function FilterDateRange() {
         </div>
         {showCustomRange && (
           <div data-testid="FilterDateRangeCustom">
-            <FilterDateRangeCustom />
+            <FilterDateRangeCustom
+              initialRange={customRangeApplied ? dateRange : undefined}
+            />
           </div>
         )}
       </SidebarDetailsContent>

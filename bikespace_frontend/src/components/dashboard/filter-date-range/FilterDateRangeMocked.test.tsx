@@ -1,23 +1,12 @@
 import {render, screen} from '@testing-library/react';
 import {userEvent} from '@testing-library/user-event';
-import {SubmissionsDateRange, DateRangeInterval} from '@/interfaces/Submission';
+import {DateRangeInterval} from '@/interfaces/Submission';
 import {FilterDateRange} from './FilterDateRange';
 
 // Mock today's date without needing to manually advance timings
 const todayDate = new Date('2024-12-31T00:00:00');
-jest.useFakeTimers({advanceTimers: true}).setSystemTime(todayDate);
-
-/* `+ 'T00:00:00` and 'T23:59:59' are added here in part because of a known quirk with Date API - date-only text is interpreted as UTC and date-time text is interpreted in the user time zone. See: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date#date_time_string_format */
-const startDateValue = new Date('2024-01-01T00:00:00');
 const endDateValue = new Date('2024-12-31T23:59:59.999');
-const mockDateRange: SubmissionsDateRange = {
-  first: startDateValue,
-  last: endDateValue,
-};
-
-jest.mock('@/hooks', () => ({
-  useAllSubmissionsDateRange: () => mockDateRange,
-}));
+jest.useFakeTimers({advanceTimers: true}).setSystemTime(todayDate);
 
 const mockTrackUmamiEvent = jest.fn().mockName('mockTrackUmamiEvent');
 jest.mock('@/utils', () => ({
@@ -28,7 +17,7 @@ jest.mock('@/utils', () => ({
 const mockSetFilters = jest.fn().mockName('mockSetFilters');
 jest.mock('@/states/store', () => ({
   useStore: () => ({
-    dateRange: mockDateRange,
+    dateRange: {from: null, to: null},
     setFilters: mockSetFilters,
   }),
 }));

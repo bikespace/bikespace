@@ -18,6 +18,7 @@ import fullIcon from '@/assets/icons/icon_full.svg';
 import damagedIcon from '@/assets/icons/icon_damaged.svg';
 import otherIcon from '@/assets/icons/icon_other.svg';
 
+import {issueLabels} from '../filter-labels';
 import styles from './filter-issue-type.module.scss';
 
 const issueIcons = {
@@ -50,7 +51,7 @@ export function FilterIssueType() {
       <summary>Issue Type</summary>
       <SidebarDetailsContent>
         <div className={styles.chipContainer}>
-          {issueChips.map(({label, value}) => (
+          {(Object.keys(issueLabels) as IssueType[]).map(value => (
             <button
               key={value}
               className={`${styles.chip} ${
@@ -64,7 +65,7 @@ export function FilterIssueType() {
                 alt=""
                 className={styles.chipIcon}
               />
-              {label}
+              {issueLabels[value]}
             </button>
           ))}
         </div>
@@ -95,26 +96,3 @@ export function FilterIssueType() {
     </SidebarDetailsDisclosure>
   );
 }
-
-const issueChips = [
-  {
-    value: IssueType.NotProvided,
-    label: 'No nearby parking',
-  },
-  {
-    value: IssueType.Damaged,
-    label: 'Parking damaged',
-  },
-  {
-    value: IssueType.Full,
-    label: 'Parking full',
-  },
-  {
-    value: IssueType.Abandoned,
-    label: 'Abandoned bicycle',
-  },
-  {
-    value: IssueType.Other,
-    label: 'Other issue',
-  },
-];
