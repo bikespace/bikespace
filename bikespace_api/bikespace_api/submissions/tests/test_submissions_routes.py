@@ -9,7 +9,13 @@ from bikespace_api.submissions.submissions_models import (
     ParkingDuration,
     Submission,
 )
-from bikespace_api.submissions.submissions_routes import OperationType
+from bikespace_api.submissions.submissions_routes import (
+    OperationType,
+    SubmissionCSVSchema,
+    SubmissionSchema,
+    SubmissionSchemaWithVersion,
+    get_changeset_fields,
+)
 from sqlalchemy.exc import IntegrityError as SaIntegrityError
 from sqlalchemy_continuum import version_class, count_versions
 
@@ -78,9 +84,9 @@ class TestGetSubmissions:
         """
         with flask_app.app_context():
             with patch(
-                "bikespace_api.submissions.submissions_routes.Submission.query"
-            ) as mock_query:
-                mock_query.all.return_value = []
+                "bikespace_api.submissions.submissions_routes.db.session.execute"
+            ) as mock_execute:
+                mock_execute.return_value.scalars.return_value.all.return_value = []
                 response = test_client.get(
                     "/api/v2/submissions",
                     headers={"Accept": "application/geo+json"},
@@ -134,9 +140,9 @@ class TestPostSubmission:
             response = test_client.post("/api/v2/submissions", json=dummy_submission)
             current_datetime = datetime.now(timezone.utc)
             # submission_id property from post-submit response used here for testing but is also used by frontend to display post-submission link to dashboard
-            new_submission = Submission.query.filter_by(
-                id=response.json["submission_id"]
-            ).first()
+            new_submission = db.session.execute(
+                db.select(Submission).filter_by(id=response.json["submission_id"])
+            ).scalar_one_or_none()
 
         assert response.status_code == HTTPStatus.CREATED
         assert response.json["status"] == "created"
@@ -177,9 +183,9 @@ class TestPostSubmission:
             )
             current_datetime = datetime.now(timezone.utc)
             # submission_id property from post-submit response used here for testing but is also used by frontend to display post-submission link to dashboard
-            new_submission = Submission.query.filter_by(
-                id=response.json["submission_id"]
-            ).first()
+            new_submission = db.session.execute(
+                db.select(Submission).filter_by(id=response.json["submission_id"])
+            ).scalar_one_or_none()
 
         assert response.status_code == HTTPStatus.CREATED
         assert response.json["status"] == "created"
@@ -260,7 +266,10 @@ class TestGetSubmissionsWithID:
         nonexistent_submission_id = 99999
         with flask_app.app_context():
             assert (
-                Submission.query.filter_by(id=nonexistent_submission_id).first() is None
+                db.session.execute(
+                    db.select(Submission).filter_by(id=nonexistent_submission_id)
+                ).scalar_one_or_none()
+                is None
             )
 
         response = test_client.get(f"/api/v2/submissions/{nonexistent_submission_id}")
@@ -310,7 +319,9 @@ class TestPatchOrDeleteSubmission:
             assert response_update.json["submission_id"] == submission_id
 
             # get submission from database
-            updated_submission = Submission.query.filter_by(id=submission_id).first()
+            updated_submission = db.session.execute(
+                db.select(Submission).filter_by(id=submission_id)
+            ).scalar_one_or_none()
             assert updated_submission.comments == updated_content["comments"]
             assert updated_submission.issues == updated_issues
             assert count_versions(updated_submission) == 2
@@ -351,7 +362,9 @@ class TestPatchOrDeleteSubmission:
             assert response_update.status_code == HTTPStatus.UNAUTHORIZED
 
             # get submission from database
-            updated_submission = Submission.query.filter_by(id=submission_id).first()
+            updated_submission = db.session.execute(
+                db.select(Submission).filter_by(id=submission_id)
+            ).scalar_one_or_none()
             assert updated_submission.comments == dummy_submission["comments"]
             assert updated_submission.issues == [IssueType.FULL]
             assert count_versions(updated_submission) == 1
@@ -394,7 +407,9 @@ class TestPatchOrDeleteSubmission:
             assert response_update.status_code == HTTPStatus.FORBIDDEN
 
             # get submission from database
-            updated_submission = Submission.query.filter_by(id=submission_id).first()
+            updated_submission = db.session.execute(
+                db.select(Submission).filter_by(id=submission_id)
+            ).scalar_one_or_none()
             assert updated_submission.comments == dummy_submission["comments"]
             assert updated_submission.issues == [IssueType.FULL]
             assert count_versions(updated_submission) == 1
@@ -416,7 +431,10 @@ class TestPatchOrDeleteSubmission:
         nonexistent_submission_id = 99999
         with flask_app.app_context():
             assert (
-                Submission.query.filter_by(id=nonexistent_submission_id).first() is None
+                db.session.execute(
+                    db.select(Submission).filter_by(id=nonexistent_submission_id)
+                ).scalar_one_or_none()
+                is None
             )
 
         updated_content = {"comments": "This submission does not exist!"}
@@ -500,7 +518,9 @@ class TestPatchOrDeleteSubmission:
             assert response_delete.json["submission_id"] == submission_id
 
             # check submission is deleted
-            updated_submission = Submission.query.filter_by(id=submission_id).first()
+            updated_submission = db.session.execute(
+                db.select(Submission).filter_by(id=submission_id)
+            ).scalar_one_or_none()
             assert updated_submission is None
 
             # check submission still returns version history
@@ -540,7 +560,9 @@ class TestPatchOrDeleteSubmission:
             assert response_delete.status_code == HTTPStatus.UNAUTHORIZED
 
             # check submission is not deleted
-            updated_submission = Submission.query.filter_by(id=submission_id).first()
+            updated_submission = db.session.execute(
+                db.select(Submission).filter_by(id=submission_id)
+            ).scalar_one_or_none()
             assert updated_submission is not None
 
     @pytest.mark.uses_db
@@ -575,7 +597,9 @@ class TestPatchOrDeleteSubmission:
             assert response_delete.status_code == HTTPStatus.FORBIDDEN
 
             # check submission is not deleted
-            updated_submission = Submission.query.filter_by(id=submission_id).first()
+            updated_submission = db.session.execute(
+                db.select(Submission).filter_by(id=submission_id)
+            ).scalar_one_or_none()
             assert updated_submission is not None
 
     @pytest.mark.uses_db
@@ -595,7 +619,10 @@ class TestPatchOrDeleteSubmission:
         nonexistent_submission_id = 99999
         with flask_app.app_context():
             assert (
-                Submission.query.filter_by(id=nonexistent_submission_id).first() is None
+                db.session.execute(
+                    db.select(Submission).filter_by(id=nonexistent_submission_id)
+                ).scalar_one_or_none()
+                is None
             )
 
         response = test_client.delete(
@@ -667,9 +694,9 @@ class TestGetSubmissionHistory:
                 )
             )
             db.session.commit()
-            test_submission = Submission.query.filter_by(
-                comments=initial_comment
-            ).first()
+            test_submission = db.session.execute(
+                db.select(Submission).filter_by(comments=initial_comment)
+            ).scalar_one_or_none()
             submission_id = test_submission.id
 
             # request the edit history - should show one create action
@@ -756,18 +783,20 @@ class TestRollback:
                 )
             )
             db.session.commit()
-            test_submission = Submission.query.filter_by(
-                comments=initial_comment
-            ).first()
+            test_submission = db.session.execute(
+                db.select(Submission).filter_by(comments=initial_comment)
+            ).scalar_one_or_none()
             submission_id = test_submission.id
 
             # set up class and query to get versions
             # you can also query on Submission.versions but querying on SubmissionVersion is more robust since it still works if the Submission has been deleted
             SubmissionVersion = version_class(Submission)
-            versions_query = SubmissionVersion.query.filter_by(
-                id=submission_id
-            ).order_by(SubmissionVersion.transaction_id)
-            submission_query = Submission.query.filter_by(id=submission_id)
+            versions_stmt = (
+                db.select(SubmissionVersion)
+                .filter_by(id=submission_id)
+                .order_by(SubmissionVersion.transaction_id)
+            )
+            submission_stmt = db.select(Submission).filter_by(id=submission_id)
 
             # modify a property
             update_comment = "rollback test - update"
@@ -779,25 +808,61 @@ class TestRollback:
             db.session.commit()
 
             # at this point there should be three versions: create, update, and delete
-            assert versions_query.count() == 3
+            versions = db.session.execute(versions_stmt).scalars().all()
+            assert len(versions) == 3
 
             # revert from delete (v3) to create (v1) - adds an additional version
-            versions_query.first().revert()
+            versions[0].revert()
             db.session.commit()
 
-            assert submission_query.first().comments == initial_comment
-            assert versions_query.count() == 4
+            assert (
+                db.session.execute(submission_stmt).scalar_one().comments
+                == initial_comment
+            )
+            versions = db.session.execute(versions_stmt).scalars().all()
+            assert len(versions) == 4
 
             # v5: revert from v4 to update (v2)
-            versions_query.all()[1].revert()
+            versions[1].revert()
             db.session.commit()
 
-            assert submission_query.first().comments == update_comment
-            assert versions_query.count() == 5
+            assert (
+                db.session.execute(submission_stmt).scalar_one().comments
+                == update_comment
+            )
+            versions = db.session.execute(versions_stmt).scalars().all()
+            assert len(versions) == 5
 
             # v6: revert to delete (v3)
-            versions_query.all()[2].revert()
+            versions[2].revert()
             db.session.commit()
 
-            assert submission_query.first() is None
-            assert versions_query.count() == 6
+            assert db.session.execute(submission_stmt).scalar_one_or_none() is None
+            assert len(db.session.execute(versions_stmt).scalars().all()) == 6
+
+
+class TestSubmissionSchemas:
+    """Tests for submission marshmallow schemas."""
+
+    def test_get_changeset_fields_does_not_mutate_parent_schema(self):
+        changeset_schema = get_changeset_fields(SubmissionSchema)()
+        parent_fields = SubmissionSchema().fields
+
+        assert parent_fields["latitude"].allow_none is False
+        assert parent_fields["longitude"].allow_none is False
+        assert parent_fields["issues"].allow_none is False
+        assert parent_fields["parking_time"].allow_none is False
+        assert parent_fields["submitted_datetime"].allow_none is True
+
+        for field_name in parent_fields:
+            assert field_name in changeset_schema.fields
+            assert changeset_schema.fields[field_name].inner.allow_none is True
+
+    def test_csv_schema_includes_parent_and_issue_fields(self):
+        csv_fields = set(SubmissionCSVSchema().dump_fields.keys())
+        parent_fields = set(SubmissionSchemaWithVersion().dump_fields.keys())
+        issue_fields = set()
+        for issue in IssueType:
+            issue_fields.add(f"issue_{issue.value}")
+
+        assert csv_fields == parent_fields | issue_fields
