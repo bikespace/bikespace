@@ -12,10 +12,8 @@ from bikespace_api.submissions.submissions_models import (
     Submission,
 )
 from dotenv import load_dotenv
-from faker import Faker
 from flask.cli import FlaskGroup
 from flask_security.utils import hash_password
-from sqlalchemy_utils import create_database, database_exists, drop_database
 
 from bikespace_api import create_app, create_userdatastore, db  # type: ignore
 
@@ -45,6 +43,8 @@ def test_db_server():
 
 @cli.command()
 def recreate_db():
+    from sqlalchemy_utils import create_database, database_exists, drop_database
+
     if database_exists(app.config["SQLALCHEMY_DATABASE_URI"]):
         drop_database(app.config["SQLALCHEMY_DATABASE_URI"])
     create_database(app.config["SQLALCHEMY_DATABASE_URI"])
@@ -78,6 +78,8 @@ def add_seed_user():
 @cli.command()
 def seed_dev_db():
     """Seeds the database with full dev/load-testing data"""
+    from faker import Faker
+
     seed_base_data()
 
     # add additional submissions to test at similar load levels to production

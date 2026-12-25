@@ -4,13 +4,9 @@ BIKESPACE_API_DIR = $(ROOT_DIR)bikespace_api
 BIKESPACE_FRONTEND_DIR = $(ROOT_DIR)/bikespace_frontend
 BIKESPACE_DB_MIGRATIONS = $(BIKESPACE_API_DIR)/migrations
 MANAGE_PY = $(BIKESPACE_API_DIR)/manage.py
-PIP = $(ROOT_DIR)$(VENV)/bin/pip
-PYTHON = $(ROOT_DIR)$(VENV)/bin/python3
-PYTHON_VERSION = 3.12.0
-MIN_PYTHON_VERSION = 3.12.0
-CURR_PYTHON_VERSION := $(shell python3 -c 'import platform; print(platform.python_version())')
-LOWEST_PYTHON_VERSION := $(shell printf '%s\n' $(MIN_PYTHON_VERSION) $(CURR_PYTHON_VERSION) | sort -V | head -n1)
-VENV = venv
+UV = uv
+UV_RUN_API = $(UV) run --project $(BIKESPACE_API_DIR) --locked
+PYTHON = $(UV_RUN_API) python
 
 # used by github actions; will be overridden if already set in the environment
 CI ?= false
@@ -25,30 +21,13 @@ export FLASK_DEBUG = true
 export FLASK_RUN_PORT = 8000
 
 .PHONY: setup-py
-setup-py: $(VENV)
-
-.PHONY: check-python-version
-check-python-version: 
-ifeq ($(LOWEST_PYTHON_VERSION), $(MIN_PYTHON_VERSION))
-	@echo "Installed Python version is equal or greater than $(MIN_PYTHON_VERSION)"
-else
-	$(error "Installed Python version $(CURR_PYTHON_VERSION) is less than the required minimum version of $(MIN_PYTHON_VERSION)")
-endif
+setup-py:
+	$(UV) sync --project $(BIKESPACE_API_DIR) --locked
 
 .PHONY: clean
 clean:
-	rm -rf $(VENV)
+	rm -rf $(BIKESPACE_API_DIR)/.venv $(ROOT_DIR)venv
 	cd $(BIKESPACE_FRONTEND_DIR) && rm -rf node_modules && rm -rf .next && rm -rf build && rm -rf out && rm -rf coverage
-
-$(VENV): check-python-version $(BIKESPACE_API_DIR)/requirements.txt
-	python3 -m venv $(VENV)
-	. $(VENV)/bin/activate
-	$(PIP) install -r $(BIKESPACE_API_DIR)/requirements.txt
-	touch $(VENV)
-
-.PHONY: pip-freeze
-pip-freeze: $(BIKESPACE_API_DIR)/requirements.txt
-	$(PIP) freeze > $(BIKESPACE_API_DIR)/requirements.txt
 
 .PHONY: dev-api-stop
 dev-api-stop:
@@ -219,12 +198,12 @@ test-frontend:
 # requires Inkscape to be installed; see instructions in split_icons.py
 .PHONY: split-svgs
 split-svgs:
-	cd $(BIKESPACE_FRONTEND_DIR) && $(PYTHON) icon_tools/split_icons.py
+	cd $(BIKESPACE_FRONTEND_DIR) && $(UV) run icon_tools/split_icons.py
 
 # requires spreet to be installed; see instructions in generate_sprites.py
 .PHONY: generate-sprites
 generate-sprites:
-	cd $(BIKESPACE_FRONTEND_DIR) && $(PYTHON) icon_tools/generate_sprites.py
+	cd $(BIKESPACE_FRONTEND_DIR) && $(UV) run icon_tools/generate_sprites.py
 
 .PHONY: test-e2e
 test-e2e:
