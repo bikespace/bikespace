@@ -1,12 +1,23 @@
 ARG PYTHON_VERSION=3.12
 FROM python:${PYTHON_VERSION}-slim AS base
 
-# Prevents Python from writing pyc files.
+# Prevents Python from writing pyc files at runtime.
 ENV PYTHONDONTWRITEBYTECODE=1
 
 # Keeps Python from buffering stdout and stderr to avoid situations where
 # the application crashes without emitting any logs due to buffering.
 ENV PYTHONUNBUFFERED=1
+
+# Install uv from the official Astral image (pinned version).
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /uvx /bin/
+
+# Keep the virtual environment outside /app so the dev bind mount does not shadow it,
+# reusing the base image's Python rather than downloading a second one.
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_LINK_MODE=copy \
+    UV_COMPILE_BYTECODE=1 \
+    UV_PYTHON_DOWNLOADS=0 \
+    PATH="/opt/venv/bin:$PATH"
 
 WORKDIR /app
 
@@ -22,12 +33,11 @@ RUN adduser \
     --uid "${UID}" \
     appuser
 
-# Download dependencies as a separate step to take advantage of Docker's caching.
-# Leverage a cache mount to /root/.cache/pip to speed up subsequent builds.
-# Leverage a bind mount to requirements.txt to avoid having to copy them into this layer.
-RUN --mount=type=cache,target=/root/.cache/pip \
-    --mount=type=bind,source=../requirements.txt,target=requirements.txt \
-    python -m pip install -r requirements.txt
+# Install dependencies (including dev deps for local seeding) as a separate cached layer.
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --locked --no-install-project
 
 # Switch to the non-privileged user to run the application.
 USER appuser

@@ -4,9 +4,23 @@ The API service is a python Flask application paired with a Postgres database.
 ## Prerequisites
 
 To develop the API locally you'll require the following things:
- - Python version 3.12.0 or greater
+ - [`uv`](https://docs.astral.sh/uv/getting-started/installation/) — manages both the Python version (pinned in `bikespace_api/.python-version`) and virtual environment automatically; you do not need `pyenv` or a pre-installed Python 3.12
  - Docker (docker daemon) running to launch Postgres database container
  - Set up local secrets used by flask-security using a `.env` file (see instructions in `/example.env`)
+
+To install dependencies (and automatically download Python 3.12 if not already present):
+```shell
+$ make setup-py
+# or directly inside bikespace_api/:
+$ cd bikespace_api && uv sync
+```
+
+To add or update dependencies:
+```shell
+$ cd bikespace_api
+$ uv add <package>          # runtime dependency
+$ uv add --dev <package>    # development / test dependency
+```
 
 Several tasks (e.g. running the API locally, running certain tests) require a database to be running, but the make targets will take care of launching a Postgres container for you as long as you have Docker running.
 

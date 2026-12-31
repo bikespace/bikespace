@@ -74,6 +74,7 @@ target/
 
 # pyenv
 .python-version
+!bikespace_api/.python-version
 
 # celery beat schedule file
 celerybeat-schedule

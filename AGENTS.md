@@ -17,6 +17,7 @@ All commands run from the repo root unless noted.
 ### API
 
 ```bash
+make setup-py             # Sync Python 3.12 + API dependencies via uv
 make dev-api              # Start Flask API at http://localhost:8000 (uses Docker for Postgres)
 make dev-api-stop         # Stop API Docker containers
 make test-api             # Run all API tests with coverage
@@ -29,7 +30,7 @@ make downgrade-db         # Revert last migration
 
 Single API test:
 ```bash
-cd bikespace_api && ../venv/bin/python3 -m pytest path/to/test_file.py -v
+cd bikespace_api && uv run pytest path/to/test_file.py -v
 ```
 
 ### Frontend
