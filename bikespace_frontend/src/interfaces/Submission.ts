@@ -99,8 +99,3 @@ export enum Day {
   Saturday = 6,
   Sunday = 0,
 }
-
-export type SubmissionsDateRange = {
-  first: Date | null;
-  last: Date | null;
-};

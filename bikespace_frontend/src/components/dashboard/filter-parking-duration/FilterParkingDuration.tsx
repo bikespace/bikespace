@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useCallback} from 'react';
+import React, {useEffect, useCallback} from 'react';
 
 import {ParkingDuration} from '@/interfaces/Submission';
 
@@ -12,41 +12,14 @@ import {
   SidebarDetailsContent,
 } from '@/components/shared-ui/sidebar-details-disclosure';
 
+import {parkingDurationLabels} from '../filter-labels';
 import styles from './filter-parking-duration.module.scss';
-
-enum DurationCategory {
-  Short = 'short',
-  Long = 'long',
-}
 
 export function FilterParkingDuration() {
   const {parkingDuration, setFilters} = useStore(state => ({
     parkingDuration: state.filters.parkingDuration,
     setFilters: state.setFilters,
   }));
-
-  const [durationCategory, setDurationCategory] =
-    useState<DurationCategory | null>(null);
-
-  useEffect(() => {
-    switch (durationCategory) {
-      case DurationCategory.Short:
-        setFilters({
-          parkingDuration: [ParkingDuration.Minutes, ParkingDuration.Hours],
-        });
-        break;
-      case DurationCategory.Long:
-        setFilters({
-          parkingDuration: [
-            ParkingDuration.Overnight,
-            ParkingDuration.MultiDay,
-          ],
-        });
-        break;
-      default:
-        return;
-    }
-  }, [durationCategory]);
 
   useEffect(() => {
     if (parkingDuration.length === 0) return;
@@ -79,35 +52,35 @@ export function FilterParkingDuration() {
       <summary>Parking Duration</summary>
       <SidebarDetailsContent>
         <div className={styles.categoryButtons}>
-          {durationButtons.map(({label, value}) => (
+          {durationButtons.map(({label, durations}) => (
             <SidebarButton
-              key={value}
-              onClick={() => {
-                setDurationCategory(value);
-              }}
+              key={label}
+              onClick={() => setFilters({parkingDuration: durations})}
             >
               {label}
             </SidebarButton>
           ))}
         </div>
         <div className={styles.durationCheckboxes}>
-          {durationCheckboxes.map(({label, value}) => (
-            <div key={value} className={styles.durationCheckbox}>
-              <input
-                type="checkbox"
-                id={`filter-parking-duration-${value}`}
-                name={value}
-                className="filter-parking-duration-input"
-                checked={parkingDuration?.includes(value)}
-                onChange={() => {
-                  handleChange(value);
-                }}
-              />
-              <label htmlFor={`filter-parking-duration-${value}`}>
-                {label}
-              </label>
-            </div>
-          ))}
+          {(Object.keys(parkingDurationLabels) as ParkingDuration[]).map(
+            value => (
+              <div key={value} className={styles.durationCheckbox}>
+                <input
+                  type="checkbox"
+                  id={`filter-parking-duration-${value}`}
+                  name={value}
+                  className="filter-parking-duration-input"
+                  checked={parkingDuration?.includes(value)}
+                  onChange={() => {
+                    handleChange(value);
+                  }}
+                />
+                <label htmlFor={`filter-parking-duration-${value}`}>
+                  {parkingDurationLabels[value]}
+                </label>
+              </div>
+            )
+          )}
         </div>
       </SidebarDetailsContent>
     </SidebarDetailsDisclosure>
@@ -116,30 +89,11 @@ export function FilterParkingDuration() {
 
 const durationButtons = [
   {
-    value: DurationCategory.Short,
     label: 'Short-Term',
+    durations: [ParkingDuration.Minutes, ParkingDuration.Hours],
   },
   {
-    value: DurationCategory.Long,
     label: 'Long-Term',
-  },
-];
-
-const durationCheckboxes = [
-  {
-    value: ParkingDuration.Minutes,
-    label: 'less than an hour',
-  },
-  {
-    value: ParkingDuration.Hours,
-    label: 'several hours',
-  },
-  {
-    value: ParkingDuration.Overnight,
-    label: 'overnight',
-  },
-  {
-    value: ParkingDuration.MultiDay,
-    label: 'several days',
+    durations: [ParkingDuration.Overnight, ParkingDuration.MultiDay],
   },
 ];

@@ -3,7 +3,7 @@ import {DateTime} from 'luxon';
 
 import {CustomDateRangeSchema, customDateRangeSchemaResolver} from './schema';
 
-import {DateRangeInterval} from '@/interfaces/Submission';
+import {DateRangeInterval, SubmissionFilters} from '@/interfaces/Submission';
 
 import {trackUmamiEvent} from '@/utils';
 
@@ -13,13 +13,23 @@ import {SidebarButton} from '@/components/shared-ui/sidebar-button';
 
 import styles from './filter-date-range-custom.module.scss';
 
-export function FilterDateRangeCustom() {
+export function FilterDateRangeCustom({
+  initialRange,
+}: {
+  initialRange?: SubmissionFilters['dateRange'];
+}) {
   const {setFilters} = useStore(state => ({
     setFilters: state.setFilters,
   }));
 
   const todayDate = DateTime.local().toISODate();
 
+  const initialFrom = initialRange?.from
+    ? DateTime.fromJSDate(initialRange.from).toISODate()
+    : todayDate;
+  const initialTo = initialRange?.to
+    ? DateTime.fromJSDate(initialRange.to).toISODate()
+    : todayDate;
   const form = useForm<CustomDateRangeSchema>({
     resolver: customDateRangeSchemaResolver,
     mode: 'onChange',
@@ -60,7 +70,7 @@ export function FilterDateRangeCustom() {
             setValueAs: (v: string) =>
               v ? new Date(`${v}T00:00:00`) : undefined,
           })}
-          defaultValue={todayDate}
+          defaultValue={initialFrom ?? undefined}
         />
       </div>
       {form.formState.errors.to && (
@@ -77,7 +87,7 @@ export function FilterDateRangeCustom() {
             setValueAs: (v: string) =>
               v ? new Date(`${v}T00:00:00`) : undefined,
           })}
-          defaultValue={todayDate}
+          defaultValue={initialTo ?? undefined}
         />
       </div>
       <SidebarButton type="submit" disabled={!form.formState.isValid}>
