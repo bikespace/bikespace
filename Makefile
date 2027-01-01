@@ -69,6 +69,13 @@ dev-api-force-logout-user:
 dev-api-test-stop:
 	docker compose --file bikespace_api/docker/compose-test.yaml $(ENV_FILE_FLAG) down
 
+# Requires make-dev-api to be running at the same time
+# Note: the shell caches values, if you make changes via the running API, enter `db.session.expire_all()` to get current values
+.PHONY: dev-api-shell
+dev-api-shell:
+	docker compose --file bikespace_api/docker/compose-dev.yaml $(ENV_FILE_FLAG) \
+	exec bikespace_api python manage.py shell
+
 # port 8001
 .PHONY: dev-api-test
 dev-api-test: dev-api-test-stop
